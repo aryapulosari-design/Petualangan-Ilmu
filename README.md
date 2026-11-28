@@ -28,6 +28,10 @@ Aplikasi belajar interaktif untuk siswa SD kelas 1–6. Anak dapat membaca mater
 
 Materi mendukung teks, dialog komik, caption ilustrasi, mini-check, dan video opsional. Pada mode Supabase, penilaian kuis dan pemberian XP dilakukan oleh server.
 
+**Komputer & Literasi Digital SMP** tersedia di `/komputer-smp`. Tiga modul kelas VII memakai studi kasus spesifikasi, pengelolaan berkas proyek, dan keamanan akun. Di Supabase, kelola materi dan soal dari [seed draf Komputer SMP](database/seed-komputer-smp.sql).
+
+**Kelas Pemrograman SMP** adalah pengayaan Python kelas VII. Buka `/pemrograman-smp` untuk menggunakan editor dan lima modul. Koneksi dibutuhkan saat browser mengunduh mesin Python. Untuk pengumpulan kode dan refleksi, admin menerbitkan materi yang selesai ditinjau, tutor membuat kelas VII dan membagikan tugas, lalu murid masuk dengan akun kelasnya.
+
 Teknologi: **React, Vite, Tailwind CSS, React Router, dan Supabase**. Pengujian memakai Node.js Test Runner, Happy DOM, dan PGlite.
 
 ### Tampilan petualangan
@@ -80,7 +84,9 @@ Atur Email/Password Auth serta Site URL dan Redirect URLs untuk `/auth/callback`
 
 ## Pasang database ringan
 
-Paket utama: **[database/seed_materi_lengkap.sql](database/seed_materi_lengkap.sql)**.
+Untuk proyek yang akan dipakai murid, mulai dengan [seed draf dasar](database/seed.sql), [seed Komputer SMP](database/seed-komputer-smp.sql), dan [seed Python kelas VII](database/seed-pemrograman-smp.sql). Admin menerbitkan bab yang sudah ditinjau guru.
+
+[Paket komik ringan lama](database/seed_materi_lengkap.sql) memiliki cakupan berikut. Gunakan pada database uji karena file ini langsung menandai materi sebagai published sementara review guru masih diperlukan.
 
 | Isi                  |                               Jumlah |
 | -------------------- | -----------------------------------: |
@@ -99,10 +105,11 @@ Jalankan melalui SQL Editor sebagai pemilik database:
 3. [Migration 003 — penyimpanan privat](database/migrations/202610160003_private_storage.sql).
 4. [Migration 004 — editor soal](database/migrations/202610160004_editor_questions.sql).
 5. [Migration 005 — avatar Kiki, Momo dan Piko](database/migrations/202610180005_adventure_avatars.sql).
-6. [Seed materi lengkap](database/seed_materi_lengkap.sql).
-7. [Verifikasi skema](database/verify-setup.sql) dan [fitur platform](database/verify-platform.sql).
+6. [Migration 006 — dukungan kelas VII dan Fase D](database/migrations/202611280006_grade_7_python.sql).
+7. [Seed draf dasar](database/seed.sql), [Komputer SMP](database/seed-komputer-smp.sql) dan [Python kelas VII](database/seed-pemrograman-smp.sql).
+8. [Verifikasi skema](database/verify-setup.sql) dan [fitur platform](database/verify-platform.sql).
 
-Jika migration sudah terpasang, lanjutkan dengan seed; migration awal ditujukan untuk database baru. Untuk pemasangan ringan, paket ini sudah cukup. `seed.sql`, `paket-72-bab.sql`, `curriculum-draft.sql`, dan seed buku adalah pilihan paket lain yang tidak perlu dijalankan bersamaan.
+Jika migration sudah terpasang, periksa versinya lalu lanjutkan dengan seed yang dibutuhkan. Migration awal ditujukan untuk database baru. Paket tambahan 72 bab, draf kurikulum, dan seed buku bisa dipasang sesuai kebutuhan review.
 
 Jika proyek sudah memakai migration 001–004, cukup tambahkan migration 005 untuk menyimpan avatar baru; tidak perlu memasang ulang skema atau seed. Profil/progres lama tetap digunakan.
 
@@ -130,6 +137,8 @@ Jalankan dari folder yang memiliki `package.json`.
 | `npm test`                  | Seluruh tes otomatis                                     |
 | `npm run test:db`           | Tes skema dan perilaku database lokal                    |
 | `npm run db:seed:complete`  | Regenerasi SQL seed ringan                               |
+| `npm run db:seed:computer`  | Regenerasi tiga modul dan 15 soal draf Komputer SMP       |
+| `npm run db:seed:python`    | Regenerasi lima modul dan 25 soal draf Python SMP         |
 | `npm run content:adventure` | Ekspor paket tambahan 72 bab                             |
 | `npm run build`             | Build sesuai mode; default demo                          |
 | `npm run preview`           | Preview hasil build di port 4173                         |

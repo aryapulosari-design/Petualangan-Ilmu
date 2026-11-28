@@ -198,7 +198,16 @@ function fakeClient(initial = 'student') {
                 data = [
                   { id: 'subject-1', name: 'Matematika', slug: 'matematika', is_active: true },
                 ]
-              if (table === 'lessons') data = [lesson]
+              if (table === 'lessons')
+                data = query.singleRow
+                  ? { content: lesson.content }
+                  : [
+                      {
+                        ...lesson,
+                        summary: lesson.content.summary,
+                        content_kind: lesson.content.content_kind,
+                      },
+                    ]
               if (table === 'profiles')
                 data = query.singleRow
                   ? {
@@ -445,6 +454,37 @@ test('Gagal mengambil data menampilkan retry dan halaman role tetap ditolak', as
   assert.equal(context.session.role, 'student')
   await mount(client, '/admin')
   assert.match(document.body.textContent, /Ruang ini untuk peran yang berbeda/)
+})
+test('Katalog gagal dimuat tetapi tamu masih bisa membuka halaman masuk', async () => {
+  const client = fakeClient(null)
+  client.failTable = 'lessons'
+  await mount(client, '/login')
+  assert.ok(document.querySelector('input[type="email"]'))
+  assert.ok(document.querySelector('input[type="password"]'))
+})
+test('Dashboard membaca ringkasan dan halaman materi meminta isi satu bab', async () => {
+  const client = fakeClient()
+  await mount(client)
+  const catalog = client.calls.find(
+    ([kind, query]) => kind === 'table' && query.table === 'lessons',
+  )
+  assert.ok(catalog)
+  assert.match(catalog[1].columns, /content->>summary/)
+  assert.ok(
+    !client.calls.some(
+      ([kind, query]) => kind === 'table' && query.table === 'lessons' && query.singleRow,
+    ),
+  )
+  await mount(client, '/student/lesson/belajar-bersama-server')
+  assert.ok(
+    client.calls.some(
+      ([kind, query]) =>
+        kind === 'table' &&
+        query.table === 'lessons' &&
+        query.singleRow &&
+        query.filters.some(([column, value]) => column === 'id' && value === 'lesson-1'),
+    ),
+  )
 })
 test('Halaman tutor, admin, akun, pemulihan, dan registrasi merender pada mode Supabase', async () => {
   for (const [role, route] of [

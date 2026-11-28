@@ -1,3 +1,4 @@
+import { schoolGradeLabel, schoolGrades } from '../lib/catalog'
 import { useEffect, useRef, useState } from 'react'
 import { useLearning } from '../context/LearningContext'
 import { Button, Field, Notice, Tag } from './ui/Primitives'
@@ -17,6 +18,7 @@ export default function ContentStudio() {
   const admin = api.session.role === 'admin'
   const available = api.lessons.filter((l) => admin || l.author_id === api.session.user_id)
   const [selected, setSelected] = useState('')
+  const [sourceContent, setSourceContent] = useState(null)
   const [form, setForm] = useState(blank)
   const [questions, setQuestions] = useState([])
   const [reviewed, setReviewed] = useState(false)
@@ -26,9 +28,9 @@ export default function ContentStudio() {
     [message, setMessage] = useState('')
   const current = available.find((l) => l.id === selected)
   const sceneFormat =
-    Array.isArray(current?.content?.scenes) &&
-    current.content.scenes.length > 0 &&
-    !current.content.blocks?.length
+    Array.isArray(sourceContent?.scenes) &&
+    sourceContent.scenes.length > 0 &&
+    !sourceContent.blocks?.length
   const editor = useRef(api.editorQuestions)
   const [version, setVersion] = useState(0)
   useEffect(() => {
@@ -48,26 +50,35 @@ export default function ContentStudio() {
       active = false
     }
   }, [selected, version])
-  function choose(id) {
+  async function choose(id) {
     const lesson = available.find((l) => l.id === id)
-    setSelected(id)
-    setDirty(false)
     setError('')
     setMessage('')
-    setForm(
-      lesson
-        ? {
-            ...lesson,
-            summary: lesson.content.summary || '',
-            video_url: lesson.content.video_url || '',
-            blocks: JSON.stringify(
-              lesson.content.blocks?.length ? lesson.content.blocks : lesson.content.scenes || [],
-              null,
-              2,
-            ),
-          }
-        : blank,
-    )
+    setBusy(true)
+    try {
+      const content = lesson ? await api.loadLessonContent(id) : null
+      setSourceContent(content)
+      setSelected(id)
+      setDirty(false)
+      setForm(
+        content
+          ? {
+              ...lesson,
+              summary: content.summary || '',
+              video_url: content.video_url || '',
+              blocks: JSON.stringify(
+                content.blocks?.length ? content.blocks : content.scenes || [],
+                null,
+                2,
+              ),
+            }
+          : blank,
+      )
+    } catch {
+      setError('Isi materi belum dapat dimuat. Pilih kembali materi untuk mencoba lagi.')
+    } finally {
+      setBusy(false)
+    }
   }
   function field(name, value) {
     setForm((previous) => ({ ...previous, [name]: value }))
@@ -121,7 +132,7 @@ export default function ContentStudio() {
                 grade: Number(form.grade),
                 chapter: form.chapter,
                 content: {
-                  ...current?.content,
+                  ...sourceContent,
                   summary: form.summary,
                   video_url: form.video_url || null,
                   ...(sceneFormat ? { blocks: [], scenes: blocks } : { blocks }),
@@ -169,9 +180,9 @@ export default function ContentStudio() {
           </Field>
           <Field label="Kelas materi">
             <select value={form.grade} onChange={(e) => field('grade', Number(e.target.value))}>
-              {[1, 2, 3, 4, 5, 6].map((g) => (
+              {schoolGrades.map((g) => (
                 <option key={g} value={g}>
-                  {g}
+                  {schoolGradeLabel(g)}
                 </option>
               ))}
             </select>

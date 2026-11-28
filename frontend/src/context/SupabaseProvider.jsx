@@ -3,6 +3,7 @@ import { LearningContext } from './LearningContext'
 import { getSupabaseClient } from '../lib/supabaseClient'
 import { createSupabaseService } from '../services/supabaseService'
 import { Button, Notice } from '../components/ui/Primitives'
+import { clearQuizDraft } from '../lib/quizDraft'
 
 export default function SupabaseProvider({ children, client: injectedClient }) {
   const client = useMemo(() => injectedClient || getSupabaseClient(), [injectedClient])
@@ -11,11 +12,24 @@ export default function SupabaseProvider({ children, client: injectedClient }) {
   const [ready, setReady] = useState(false)
   const [loading, setLoading] = useState(true)
   const [state, setState] = useState(null)
+  const [catalog, setCatalog] = useState(null)
+  const [catalogError, setCatalogError] = useState(false)
   const [error, setError] = useState('')
   const [recovery, setRecovery] = useState(false)
   const [importedCount, setImportedCount] = useState(0)
   const userRef = useRef(null)
   const generation = useRef(0)
+  const catalogGeneration = useRef(0)
+  const refreshCatalog = useCallback(async () => {
+    const id = ++catalogGeneration.current
+    setCatalogError(false)
+    try {
+      const next = await service.loadCatalog()
+      if (catalogGeneration.current === id) setCatalog(next)
+    } catch {
+      if (catalogGeneration.current === id) setCatalogError(true)
+    }
+  }, [service])
   const refresh = useCallback(async () => {
     const user = userRef.current
     const id = ++generation.current
@@ -41,9 +55,12 @@ export default function SupabaseProvider({ children, client: injectedClient }) {
       events += 1
       // Tidak ada await/panggilan Supabase di callback Auth: hindari kunci sesi bersarang.
       const changed = userRef.current?.id !== session?.user?.id
+      if (changed) clearQuizDraft(userRef.current?.id)
       userRef.current = session?.user || null
       if (changed) {
         generation.current += 1
+        catalogGeneration.current += 1
+        setCatalog(null)
         setLoading(true)
         setState(null)
         setImportedCount(0)
@@ -72,6 +89,7 @@ export default function SupabaseProvider({ children, client: injectedClient }) {
     return () => {
       active = false
       generation.current += 1
+      catalogGeneration.current += 1
       subscription.unsubscribe()
     }
   }, [client])
@@ -87,9 +105,16 @@ export default function SupabaseProvider({ children, client: injectedClient }) {
       active = false
     }
   }, [ready, authSession, refresh])
+  const actorId = authSession?.user?.id
+  useEffect(() => {
+    if (ready) refreshCatalog()
+  }, [ready, actorId, refreshCatalog])
   useEffect(() => {
     const resume = () => {
-      if (document.visibilityState === 'visible') refresh().catch(() => {})
+      if (document.visibilityState === 'visible') {
+        refresh().catch(() => {})
+        if (catalogError) refreshCatalog()
+      }
     }
     document.addEventListener('visibilitychange', resume)
     window.addEventListener('online', resume)
@@ -97,13 +122,15 @@ export default function SupabaseProvider({ children, client: injectedClient }) {
       document.removeEventListener('visibilitychange', resume)
       window.removeEventListener('online', resume)
     }
-  }, [refresh])
-  async function mutate(task) {
+  }, [refresh, refreshCatalog, catalogError])
+  async function mutate(task, updateCatalog = false) {
     const actor = userRef.current?.id
     // Mutasi yang sudah berhasil tidak diulang bila hanya pemuatan ulang yang gagal.
     try {
       const result = await task()
-      if (userRef.current?.id === actor) await refresh().catch(() => {})
+      if (userRef.current?.id === actor) {
+        await Promise.all([refresh().catch(() => {}), updateCatalog && refreshCatalog()])
+      }
       return result
     } catch (err) {
       if (userRef.current?.id === actor) setError(err.message)
@@ -136,6 +163,11 @@ export default function SupabaseProvider({ children, client: injectedClient }) {
     )
   const value = {
     ...state,
+    lessons: catalog?.lessons || [],
+    subjects: catalog?.subjects || [],
+    catalogPending: !catalog && !catalogError,
+    catalogError,
+    refreshCatalog,
     mode: 'supabase',
     loading: false,
     recovery,
@@ -143,22 +175,28 @@ export default function SupabaseProvider({ children, client: injectedClient }) {
     importedCount,
     editorialNotice: '',
     profile: state.profile || { display_name: '', grade: 1, avatar: 'fox' },
-    getLesson: (id) => state.lessons.find((l) => l.id === id || l.slug === id),
-    getSubject: (id) => state.subjects.find((s) => s.id === id || s.slug === id),
+    getLesson: (id) => catalog?.lessons.find((l) => l.id === id || l.slug === id),
+    getSubject: (id) => catalog?.subjects.find((s) => s.id === id || s.slug === id),
+    loadLessonContent: service.loadLessonContent,
     refresh,
     signIn: service.signIn,
     signUp: service.signUp,
     logout: async () => {
+      const leaving = userRef.current?.id
       try {
         await service.signOut()
       } catch (err) {
         setError(err.message)
         throw err
       }
+      clearQuizDraft(leaving)
+      if (userRef.current?.id !== leaving) return
       userRef.current = null
       generation.current += 1
+      catalogGeneration.current += 1
       setAuthSession(null)
       setState(null)
+      setCatalog(null)
       setLoading(true)
     },
     updateProfile: (profile) =>
@@ -203,13 +241,13 @@ export default function SupabaseProvider({ children, client: injectedClient }) {
       setImportedCount((n) => n + count)
       return count
     },
-    saveLesson: (document, id) => mutate(() => service.saveLesson(document, id)),
+    saveLesson: (document, id) => mutate(() => service.saveLesson(document, id), true),
     editorQuestions: service.editorQuestions,
     saveDraftQuestion: (item) => mutate(() => service.saveDraftQuestion(item)),
     publishLesson: (id, published, confirmed) =>
-      mutate(() => service.publishLesson(id, published, confirmed)),
+      mutate(() => service.publishLesson(id, published, confirmed), true),
     promoteTutor: (id) => mutate(() => service.promoteTutor(id)),
-    saveSubject: (s) => mutate(() => service.saveSubject(s)),
+    saveSubject: (s) => mutate(() => service.saveSubject(s), true),
     requestDeletion: () => mutate(service.requestDeletion),
     resetPassword: service.resetPassword,
     updatePassword: async (password) => {

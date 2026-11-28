@@ -1,3 +1,4 @@
+import { schoolGrades } from '../lib/catalog'
 import { useEffect, useState } from 'react'
 import { LearningContext, useLearning } from './LearningContext'
 import {
@@ -9,6 +10,7 @@ import {
   editorialNotice,
 } from '../lib/demoCatalog'
 import { quizXp, scoreDemoQuiz, shuffled } from '../lib/learning'
+import { clearQuizDraft } from '../lib/quizDraft'
 
 const STORAGE_KEY = 'petualangan-ilmu:demo:v2'
 const DemoContext = LearningContext
@@ -58,9 +60,7 @@ function loadState() {
       !saved ||
       saved.version !== 2 ||
       !saved.profile ||
-      !Number.isInteger(saved.profile.grade) ||
-      saved.profile.grade < 1 ||
-      saved.profile.grade > 6
+      !schoolGrades.includes(saved.profile.grade)
     )
       return fallback
     const arrays = [
@@ -118,6 +118,7 @@ export function DemoProvider({ children }) {
 
   function enterDemo(role = 'student', profile = {}) {
     if (!roles.includes(role)) throw new Error('Peran demo tidak dikenal.')
+    if (role !== 'student') clearQuizDraft(data.profile.id)
     setData((previous) => ({
       ...previous,
       session: {
@@ -138,7 +139,7 @@ export function DemoProvider({ children }) {
 
   function updateProfile(profile) {
     const grade = Number(profile.grade)
-    if (!Number.isInteger(grade) || grade < 1 || grade > 6) return
+    if (!schoolGrades.includes(grade)) return
     setData((previous) => ({
       ...previous,
       profile: {
@@ -200,6 +201,24 @@ export function DemoProvider({ children }) {
     })
     return attemptId
   }
+  function startQuiz(lessonId, draft) {
+    const available = [...questions, ...data.importedQuestions].filter(
+      (q) => q.lesson_id === lessonId,
+    )
+    const saved = draft?.questionIds.map((id) => available.find((q) => q.id === id))
+    const resume =
+      saved?.length >= 5 &&
+      saved.length <= 10 &&
+      saved.every(Boolean) &&
+      new Set(draft.questionIds).size === saved.length &&
+      !data.attempts.some((attempt) => attempt.id === draft.attemptId)
+    return {
+      attempt_id: resume ? draft.attemptId : uuid(),
+      questions: (resume ? saved : shuffled(available).slice(0, 10)).map(
+        ({ id, prompt, options }) => ({ id, prompt, options }),
+      ),
+    }
+  }
 
   function joinClass(rawCode) {
     if (data.session?.role !== 'student') throw new Error('Gunakan demo siswa untuk bergabung.')
@@ -219,13 +238,7 @@ export function DemoProvider({ children }) {
 
   function createClass(name, grade) {
     if (data.session?.role !== 'tutor') throw new Error('Gunakan demo tutor.')
-    if (
-      !name.trim() ||
-      name.trim().length > 80 ||
-      !Number.isInteger(Number(grade)) ||
-      Number(grade) < 1 ||
-      Number(grade) > 6
-    )
+    if (!name.trim() || name.trim().length > 80 || !schoolGrades.includes(Number(grade)))
       throw new Error('Isi nama kelas dan tingkat 1–6.')
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
     let code
@@ -366,14 +379,7 @@ export function DemoProvider({ children }) {
         questionCount: questions.length + data.importedQuestions.length,
         importedCount: data.importedQuestions.length,
         students: data.memberships.map((class_id) => ({ ...data.profile, class_id })),
-        startQuiz: (lessonId) => ({
-          attempt_id: uuid(),
-          questions: shuffled(
-            [...questions, ...data.importedQuestions].filter((q) => q.lesson_id === lessonId),
-          )
-            .slice(0, 10)
-            .map(({ id, prompt, options }) => ({ id, prompt, options })),
-        }),
+        startQuiz,
         fetchQuizResult: (id) => data.attempts.find((attempt) => attempt.id === id),
         storageNotice,
         enterDemo,
@@ -386,7 +392,10 @@ export function DemoProvider({ children }) {
         submitAssignment,
         gradeSubmission,
         importQuestions,
-        logout: () => setData((previous) => ({ ...previous, session: null })),
+        logout: () => {
+          clearQuizDraft(data.profile.id)
+          setData((previous) => ({ ...previous, session: null }))
+        },
       }}
     >
       {children}

@@ -14,6 +14,8 @@
     "test:db": "node --test --test-concurrency=1 tests/database.test.mjs tests/platform-database.test.mjs",
     "db:seed:generate": "node scripts/generate-database-seed.mjs",
     "db:seed:complete": "node scripts/generate-seed-materi-lengkap.mjs",
+    "db:seed:computer": "node scripts/generate-computer-seed.mjs",
+    "db:seed:python": "node scripts/generate-computer-seed.mjs --python",
     "content:export": "node scripts/export-learning-resources.mjs",
     "content:roadmap": "node scripts/export-government-curriculum.mjs",
     "content:books": "node scripts/export-textbooks.mjs",

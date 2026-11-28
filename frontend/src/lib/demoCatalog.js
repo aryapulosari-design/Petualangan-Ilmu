@@ -9,18 +9,24 @@ import { curriculumLessons, curriculumQuestions, reviewNotice } from '../content
 import { textbookLessons, textbookQuestions } from '../content/books/mathGrade1.js'
 import { adventureLessons, adventureQuestions } from '../content/adventure/index.js'
 import { decorateSubject } from './catalog.js'
-export const subjects = originalSubjects.map(decorateSubject)
+import { computerSubject, computerLessons, computerQuestions } from '../content/computerSmpDraft.js'
+import { pythonSubject, pythonLessons, pythonQuestions } from '../content/pythonSmpDraft.js'
+export const subjects = [...originalSubjects, computerSubject, pythonSubject].map(decorateSubject)
 export const lessons = [
   ...textbookLessons,
   ...originalLessons,
   ...curriculumLessons,
   ...adventureLessons,
+  ...computerLessons,
+  ...pythonLessons,
 ]
 export const questions = [
   ...originalQuestions,
   ...curriculumQuestions,
   ...textbookQuestions,
   ...adventureQuestions,
+  ...computerQuestions,
+  ...pythonQuestions,
 ]
 export { avatars }
 export const editorialNotice = `${reviewNotice} Contoh lama tetap tersedia untuk alur demo.`

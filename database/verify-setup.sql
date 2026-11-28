@@ -41,3 +41,11 @@ from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where (n.nspname = 'public' and p.proname in ('handle_new_user','get_lesson_quiz','submit_quiz_answers','complete_lesson_reading','get_quiz_result'))
   or (n.nspname = 'private' and p.proname in ('my_role','owns_class','is_member','award_xp','quiz_result'))
 order by schema_name, function_name;
+
+select s.slug as subject, l.grade, l.status,
+  count(distinct l.id) as lessons, count(q.id) as questions
+from public.subjects s
+join public.lessons l on l.subject_id = s.id
+left join public.questions q on q.lesson_id = l.id
+group by s.slug, l.grade, l.status
+order by s.slug, l.grade, l.status;

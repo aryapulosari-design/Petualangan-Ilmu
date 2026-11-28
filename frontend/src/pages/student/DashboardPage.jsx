@@ -1,3 +1,6 @@
+import { pythonLabPath } from '../../content/pythonSmp'
+import { computerSmpPath } from '../../content/computerSmp'
+import { schoolGradeLabel, schoolGrades } from '../../lib/catalog'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
@@ -64,6 +67,9 @@ export default function DashboardPage() {
     [profile.grade, selectedSubject, selectedChapter, search, lessons],
   )
   const gradeLessons = lessons.filter((lesson) => lesson.grade === profile.grade)
+  const gradeSubjects = subjects.filter((subject) =>
+    gradeLessons.some((lesson) => lesson.subject_id === subject.id),
+  )
   const completed = gradeLessons.filter((lesson) => readLessonIds.includes(lesson.id)).length
   const next = gradeLessons.find((lesson) => !readLessonIds.includes(lesson.id)) || gradeLessons[0]
   return (
@@ -81,9 +87,9 @@ export default function DashboardPage() {
                 )
               }
             >
-              {[1, 2, 3, 4, 5, 6].map((grade) => (
+              {schoolGrades.map((grade) => (
                 <option key={grade} value={grade}>
-                  Kelas {grade} SD
+                  {schoolGradeLabel(grade)}
                 </option>
               ))}
             </select>
@@ -108,9 +114,22 @@ export default function DashboardPage() {
               ? `${completed} dari ${gradeLessons.length} materi kelas ${profile.grade} sudah kamu baca. Yuk, lanjutkan!`
               : 'Mulai dari satu cerita. Tidak perlu terburu-buru.'}
           </p>
-          <LinkButton to={next ? `/student/lesson/${next.slug}` : '/student#materi'}>
-            Mulai belajar <ArrowRight size={17} />
+          <LinkButton
+            to={
+              profile.grade === 7
+                ? pythonLabPath
+                : next
+                  ? `/student/lesson/${next.slug}`
+                  : '/student#materi'
+            }
+          >
+            {profile.grade === 7 ? 'Buka kelas Python' : 'Mulai belajar'} <ArrowRight size={17} />
           </LinkButton>
+          {profile.grade === 7 && (
+            <LinkButton to={computerSmpPath} variant="secondary">
+              Komputer SMP
+            </LinkButton>
+          )}
         </div>
         <div className="banner-illustration" aria-hidden="true">
           <span className="orbit orbit-one" />
@@ -162,7 +181,11 @@ export default function DashboardPage() {
         <div className="section-heading">
           <div>
             <h2>Ke mana kita hari ini?</h2>
-            <p className="muted">{subjects.length} pulau pengetahuan menunggu untuk dijelajahi.</p>
+            <p className="muted">
+              {gradeSubjects.length
+                ? `${gradeSubjects.length} pulau tersedia untuk kelasmu.`
+                : 'Materi untuk kelasmu belum diterbitkan.'}
+            </p>
           </div>
           <Tag color="cream">
             <span className="status-dot" /> Semua pulau terbuka
@@ -200,7 +223,7 @@ export default function DashboardPage() {
               }
             >
               <option value="">Semua pulau</option>
-              {subjects.map((subject) => (
+              {gradeSubjects.map((subject) => (
                 <option key={subject.id} value={subject.id}>
                   {subject.name}
                 </option>

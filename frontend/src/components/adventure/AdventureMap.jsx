@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Flag, Sparkles } from 'lucide-react'
 import { m } from 'framer-motion'
 import { useLearning } from '../../context/LearningContext'
+import { isSmpSubject } from '../../lib/catalog'
 import { SubjectIcon } from '../ui/Primitives'
 import CharacterAvatar from './CharacterAvatar'
 import FloatingDecorations from '../ui/FloatingDecorations'
@@ -95,6 +96,11 @@ function IslandArt({ type, color }) {
 export function AdventureMap({ grade = 3, completed = [], compact = false, publicMode = false }) {
   const { subjects, lessons } = useLearning()
   const { enabled } = useAdventureMotion()
+  const visibleSubjects = publicMode
+    ? subjects.filter((subject) => !isSmpSubject(subject))
+    : subjects.filter((subject) =>
+        lessons.some((lesson) => lesson.subject_id === subject.id && lesson.grade === grade),
+      )
   return (
     <div className={`adventure-map ${compact ? 'map-compact' : ''}`}>
       <FloatingDecorations clouds />
@@ -103,7 +109,7 @@ export function AdventureMap({ grade = 3, completed = [], compact = false, publi
           <Flag size={14} /> PETA PETUALANGANMU
         </span>
         <span className="map-coordinate">
-          {subjects.length} pulau · kelas {grade}
+          {visibleSubjects.length} pulau · kelas {grade}
         </span>
       </div>
       <svg
@@ -121,7 +127,7 @@ export function AdventureMap({ grade = 3, completed = [], compact = false, publi
         />
       </svg>
       <div className="map-islands">
-        {subjects.map((subject, index) => {
+        {visibleSubjects.map((subject, index) => {
           const theme = islandTheme(subject.slug)
           const done = lessons.some(
             (l) => l.subject_id === subject.id && l.grade === grade && completed.includes(l.id),

@@ -1,3 +1,4 @@
+import { schoolGradeLabel, schoolGrades } from '../../lib/catalog'
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { Button, Field, Notice, PageHeading } from '../../components/ui/Primitives'
@@ -55,9 +56,9 @@ export default function ProfilePage() {
               setSaved(false)
             }}
           >
-            {[1, 2, 3, 4, 5, 6].map((value) => (
+            {schoolGrades.map((value) => (
               <option value={value} key={value}>
-                Kelas {value}
+                {schoolGradeLabel(value)}
               </option>
             ))}
           </select>

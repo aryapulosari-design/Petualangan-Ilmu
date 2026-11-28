@@ -73,7 +73,10 @@ function Probe() {
 }
 async function mount(route, role = null, preserveStorage = false) {
   if (root) await act(async () => root.unmount())
-  if (!preserveStorage) localStorage.clear()
+  if (!preserveStorage) {
+    localStorage.clear()
+    window.sessionStorage.clear()
+  }
   document.body.innerHTML = '<div id="root"></div>'
   root = createRoot(document.getElementById('root'))
   await act(async () =>
@@ -224,6 +227,7 @@ test('Perpustakaan publik memfilter kelas, pelajaran dan jenis pembaca tanpa mem
 
 test('Form demo masuk ke peta tanpa menyimpan email atau kata sandi', async () => {
   await mount('/register')
+  assert.equal(document.querySelector('input[type="email"], input[type="password"]'), null)
   await act(async () =>
     document
       .querySelector('form')
@@ -234,6 +238,71 @@ test('Form demo masuk ke peta tanpa menyimpan email atau kata sandi', async () =
   const stored = localStorage.getItem('petualangan-ilmu:demo:v2')
   assert.ok(!stored.includes('contoh-belajar'))
   assert.ok(!stored.includes('nara@example.test'))
+})
+
+test('Komputer tersedia sebagai pengayaan kelas VII dan dapat dipelajari dari halaman publik', async () => {
+  await mount('/komputer-smp')
+  assert.match(document.querySelector('h1').textContent, /Komputer & Literasi Digital/)
+  assert.match(document.body.textContent, /Kelas VII SMP/)
+  await act(async () =>
+    document.querySelector('a[href="/komputer-smp/komputer-smp-keamanan-akun"]').click(),
+  )
+  assert.match(document.body.textContent, /Sebutkan tiga petunjuk/)
+  assert.equal(document.querySelector('.computer-smp-content details').open, false)
+  assert.equal(document.querySelector('.account-practice'), null)
+  const lessons = context.lessons.filter((lesson) => lesson.subject_id === 'komputer')
+  assert.equal(lessons.length, 3)
+  assert.ok(lessons.every((lesson) => lesson.grade === 7 && lesson.phase === 'D'))
+  await mount('/student/lesson/komputer-smp-keamanan-akun')
+  await clickText('Masuk ke demo siswa')
+  assert.match(document.querySelector('h1').textContent, /Keamanan akun dan keputusan digital/)
+})
+
+test('Tugas kelas VII membuka modul Python dan hanya menawarkan pengumpulan untuk tugas milik murid', async () => {
+  await mount('/tutor', 'tutor')
+  let classroom
+  await act(async () => {
+    classroom = context.createClass('Python VII', 7)
+  })
+  await act(async () => {
+    context.createAssignment({
+      class_id: classroom.id,
+      lesson_id: 'python-status-stok',
+      title: 'Program stok',
+      instructions: 'Uji batas stok, lalu jelaskan hasilnya.',
+      due_at: new Date(Date.now() + 3600000).toISOString(),
+    })
+  })
+  const assignment = context.assignments.find((entry) => entry.title === 'Program stok')
+  assert.ok(assignment?.id)
+  await mount('/student/classes', 'student', true)
+  await act(async () => context.updateProfile({ grade: 7 }))
+  await act(async () => context.joinClass(classroom.join_code))
+  await clickText('Buka latihan Python')
+  assert.match(document.querySelector('h1').textContent, /Kelas Pemrograman SMP/)
+  assert.match(document.body.textContent, /Uji batas stok, lalu jelaskan hasilnya/)
+  assert.ok(document.querySelector('#python-refleksi'))
+  assert.match(document.querySelector('#kode-python').value, /stok = int\(input\(\)\)/)
+  await mount(`/pemrograman-smp/python-fungsi?tugas=${assignment.id}`, null, true)
+  assert.equal(document.querySelector('#python-refleksi'), null)
+})
+
+test('Kuis demo memulihkan soal dan jawaban saat dimuat ulang, lalu membersihkan saat keluar', async () => {
+  const route = '/student/quiz/matematika-3'
+  await mount(route, 'student')
+  const firstQuestion = document.querySelector('.quiz-options input').name
+  await act(async () => document.querySelector('.quiz-option').click())
+  assert.match(document.body.textContent, /1 terjawab/)
+  await clickText('Selanjutnya')
+  await mount(route, null, true)
+  assert.match(document.body.textContent, /Soal 2 dari 5/)
+  assert.match(document.body.textContent, /1 terjawab/)
+  await clickText('Sebelumnya')
+  assert.equal(document.querySelector('.quiz-options input').name, firstQuestion)
+  assert.ok(document.querySelector('.quiz-options input').checked)
+  await clickText('Keluar')
+  assert.equal(window.sessionStorage.length, 0)
+  assert.equal(context.session, null)
 })
 
 test('Progres demo bertahan saat aplikasi dimuat ulang', async () => {

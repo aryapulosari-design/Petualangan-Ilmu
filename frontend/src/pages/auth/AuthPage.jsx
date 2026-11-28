@@ -1,11 +1,13 @@
+import { schoolGradeLabel, schoolGrades } from '../../lib/catalog'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, GraduationCap, ShieldCheck, Sparkles } from 'lucide-react'
 import { useLearning } from '../../context/LearningContext'
 import { avatars } from '../../lib/catalog'
 import CharacterAvatar from '../../components/adventure/CharacterAvatar'
 import SupabaseAuthPage from './SupabaseAuthPage'
 import { Brand, Button, Field, Notice } from '../../components/ui/Primitives'
+import { loginDestination } from '../../lib/loginDestination'
 
 export default function AuthPage({ register = false }) {
   const { mode } = useLearning()
@@ -18,6 +20,7 @@ export default function AuthPage({ register = false }) {
 function DemoAuthPage({ register }) {
   const { enterDemo, profile } = useLearning()
   const navigate = useNavigate()
+  const { state } = useLocation()
   const [name, setName] = useState(profile.display_name)
   const [grade, setGrade] = useState(profile.grade)
   const [avatar, setAvatar] = useState(profile.avatar)
@@ -29,7 +32,7 @@ function DemoAuthPage({ register }) {
       return
     }
     enterDemo(role, { display_name: displayName, grade: Number(grade), avatar })
-    navigate(role === 'student' ? '/student' : `/${role}`)
+    navigate(loginDestination(role, state?.from), { replace: true })
   }
   return (
     <div className="auth-page">
@@ -66,10 +69,7 @@ function DemoAuthPage({ register }) {
               ? 'Pilih nama panggilan dan teman petualanganmu.'
               : 'Lanjutkan langkah kecilmu hari ini.'}
           </p>
-          <Notice>
-            Ini demo lokal. Email dan kata sandi contoh tidak dikirim atau disimpan. Gunakan data
-            rekaan.
-          </Notice>
+          <Notice>Ini demo lokal. Gunakan nama panggilan rekaan.</Notice>
           <form
             onSubmit={(event) => {
               event.preventDefault()
@@ -86,31 +86,14 @@ function DemoAuthPage({ register }) {
                 placeholder="Contoh: Nara"
               />
             </Field>
-            <div className="form-grid">
-              <Field label="Kelas">
-                <select value={grade} onChange={(event) => setGrade(Number(event.target.value))}>
-                  {[1, 2, 3, 4, 5, 6].map((value) => (
-                    <option key={value} value={value}>
-                      Kelas {value}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Email contoh">
-                <input type="email" defaultValue="nara@example.test" required autoComplete="off" />
-              </Field>
-            </div>
-            <Field
-              label="Kata sandi contoh"
-              hint="Form ini hanya demonstrasi tampilan; belum memverifikasi akun."
-            >
-              <input
-                type="password"
-                defaultValue="contoh-belajar"
-                minLength={8}
-                required
-                autoComplete="off"
-              />
+            <Field label="Kelas">
+              <select value={grade} onChange={(event) => setGrade(Number(event.target.value))}>
+                {schoolGrades.map((value) => (
+                  <option key={value} value={value}>
+                    {schoolGradeLabel(value)}
+                  </option>
+                ))}
+              </select>
             </Field>
             <fieldset className="avatar-field">
               <legend>Pilih teman petualangan</legend>
@@ -149,7 +132,7 @@ function DemoAuthPage({ register }) {
           </form>
           <p className="auth-switch">
             {register ? 'Sudah mencoba demo?' : 'Baru mulai bertualang?'}{' '}
-            <Link to={register ? '/login' : '/register'}>
+            <Link to={register ? '/login' : '/register'} state={state}>
               {register ? 'Masuk' : 'Atur profil demo'}
             </Link>
           </p>

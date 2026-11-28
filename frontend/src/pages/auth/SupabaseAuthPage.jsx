@@ -1,13 +1,16 @@
+import { schoolGradeLabel, schoolGrades } from '../../lib/catalog'
 import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Brand, Button, Field, Notice, LinkButton } from '../../components/ui/Primitives'
 import { useLearning } from '../../context/LearningContext'
 import { avatars } from '../../lib/catalog'
+import { loginDestination } from '../../lib/loginDestination'
 import CharacterAvatar from '../../components/adventure/CharacterAvatar'
 
 export default function SupabaseAuthPage({ register = false }) {
   const { session, signIn, signUp } = useLearning()
   const navigate = useNavigate()
+  const { state } = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
@@ -16,7 +19,7 @@ export default function SupabaseAuthPage({ register = false }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
-  if (session) return <Navigate to={`/${session.role}`} replace />
+  if (session) return <Navigate to={loginDestination(session.role, state?.from)} replace />
   async function submit(event) {
     event.preventDefault()
     if (busy) return
@@ -31,7 +34,7 @@ export default function SupabaseAuthPage({ register = false }) {
           { display_name: name.trim(), grade: Number(grade), avatar },
           `${window.location.origin}/auth/callback`,
         )
-        if (result.session) navigate('/student')
+        if (result.session) navigate(loginDestination('student', state?.from), { replace: true })
         else {
           setMessage(
             'Periksa email untuk melanjutkan pendaftaran. Jika akun sudah ada, gunakan halaman masuk.',
@@ -71,9 +74,9 @@ export default function SupabaseAuthPage({ register = false }) {
             </Field>
             <Field label="Kelas">
               <select value={grade} onChange={(e) => setGrade(Number(e.target.value))}>
-                {[1, 2, 3, 4, 5, 6].map((g) => (
+                {schoolGrades.map((g) => (
                   <option key={g} value={g}>
-                    Kelas {g}
+                    {schoolGradeLabel(g)}
                   </option>
                 ))}
               </select>
@@ -135,7 +138,7 @@ export default function SupabaseAuthPage({ register = false }) {
         </Button>
       </form>
       <p className="auth-switch">
-        <Link to={register ? '/login' : '/register'}>
+        <Link to={register ? '/login' : '/register'} state={state}>
           {register ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'}
         </Link>
       </p>

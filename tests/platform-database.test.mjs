@@ -31,6 +31,8 @@ test(
       '202610160002_platform_features.sql',
       '202610160003_private_storage.sql',
       '202610160004_editor_questions.sql',
+      '202610180005_adventure_avatars.sql',
+      '202611280006_grade_7_python.sql',
     ]) {
       try {
         await db.exec(
@@ -75,6 +77,83 @@ test(
       admin = await account('admin')
     const lesson = seedId('matematika-3')
     let classroom, assignment, submission
+    await t.test(
+      'Komputer pindah dari SD ke SMP, dapat ditinjau, dan hanya boleh ditugaskan di kelas VII',
+      async () => {
+        const sql = await readFile(
+          new URL('../database/seed-komputer-kelas-5.sql', import.meta.url),
+          'utf8',
+        )
+        await db.exec(sql)
+        const upgrade = await readFile(
+          new URL('../database/seed-komputer-smp.sql', import.meta.url),
+          'utf8',
+        )
+        await db.exec(upgrade)
+        const placement = await db.query(`select count(*)::int as count, min(grade)::int as min,
+          max(grade)::int as max, min(phase) as phase
+          from public.lessons l join public.subjects s on s.id=l.subject_id where s.slug='komputer'`)
+        assert.deepEqual(placement.rows, [{ count: 3, min: 7, max: 7, phase: 'D' }])
+        const snapshot = async () =>
+          (
+            await db.query(
+              "select l.status, count(q.id)::int questions from public.lessons l join public.subjects s on s.id=l.subject_id join public.questions q on q.lesson_id=l.id where s.slug='komputer' group by l.status order by l.status",
+            )
+          ).rows
+        assert.deepEqual(await snapshot(), [{ status: 'draft', questions: 15 }])
+        const topic = seedId('akun-aman-kelas-5')
+        await as(student, async () =>
+          assert.equal(
+            (await db.query('select id from public.lessons where id=$1', [topic])).rows.length,
+            0,
+          ),
+        )
+        await db.exec(upgrade)
+        assert.deepEqual(await snapshot(), [{ status: 'draft', questions: 15 }])
+        await rpc(admin, 'publish_lesson($1,true,true)', [topic])
+        const pupil = await account('student', 7)
+        const room = await rpc(tutor, 'create_class($1,$2)', ['Pilot Komputer SMP', 7])
+        await rpc(pupil, 'join_class($1)', [room.join_code])
+        const activity = await rpc(tutor, 'create_assignment($1,$2,$3,$4,$5)', [
+          room.id,
+          topic,
+          'Menilai pesan mencurigakan',
+          'Jelaskan tiga petunjuk dari studi kasus.',
+          new Date(Date.now() + 86_400_000),
+        ])
+        const answer = await rpc(pupil, 'submit_assignment($1,$2)', [
+          activity.id,
+          'Nomor baru, desakan waktu, dan permintaan kode verifikasi.',
+        ])
+        await rpc(tutor, 'grade_submission($1,$2,$3)', [answer.id, 90, 'Langkahmu jelas.'])
+        await as(otherTutor, async () =>
+          assert.equal(
+            (await db.query('select id from public.submissions where id=$1', [answer.id])).rows
+              .length,
+            0,
+          ),
+        )
+        await as(pupil, async () =>
+          assert.equal(
+            (await db.query('select score from public.submissions where id=$1', [answer.id]))
+              .rows[0].score,
+            90,
+          ),
+        )
+        const quiz = await rpc(pupil, 'get_lesson_quiz($1)', [topic])
+        assert.equal(quiz.questions.length, 5)
+        assert.doesNotMatch(JSON.stringify(quiz.questions), /correct_option|explanation/)
+        assert.equal(
+          quiz.questions.some((q) => q.prompt.includes('kode sekali pakai')),
+          true,
+        )
+        await db.exec(upgrade)
+        assert.deepEqual(await snapshot(), [
+          { status: 'draft', questions: 10 },
+          { status: 'published', questions: 5 },
+        ])
+      },
+    )
     await t.test(
       'Paket 72 bab/360 soal valid, draf, idempoten, privat sebelum publish dan kuis tanpa kunci',
       async () => {
@@ -479,6 +558,76 @@ test(
           (await db.query('select content from public.lessons where id=$1', [id])).rows[0].content
             .review_status,
           'needs_teacher_review',
+        )
+      },
+    )
+    await t.test(
+      'Kelas VII Python: draf, keanggotaan, pengumpulan kode, dan umpan balik',
+      async () => {
+        const seed = await readFile(
+          new URL('../database/seed-pemrograman-smp.sql', import.meta.url),
+          'utf8',
+        )
+        await db.exec(seed)
+        await db.exec(seed)
+        const catalog =
+          await db.query(`select count(distinct l.id)::int lessons, count(k.question_id)::int keys
+        from public.lessons l join public.subjects s on s.id=l.subject_id
+        join public.questions q on q.lesson_id=l.id
+        join private.question_keys k on k.question_id=q.id
+        where s.slug='pemrograman-smp' and l.grade=7 and l.phase='D' and l.status='draft'
+          and q.status='draft' and private.valid_content(l.content)`)
+        assert.deepEqual(catalog.rows, [{ lessons: 5, keys: 25 }])
+        const topic = seedId('python-status-stok')
+        const pupil = await account('student', 7)
+        const stranger = await account('student', 7)
+        assert.equal(
+          (await db.query('select grade from public.profiles where id=$1', [pupil])).rows[0].grade,
+          7,
+        )
+        await assert.rejects(
+          db.query("update public.lessons set phase='C' where id=$1", [topic]),
+          /lessons_grade_phase_check/,
+        )
+        await assert.rejects(
+          rpc(tutor, 'create_class($1,$2)', ['Kelas di luar pilot', 8]),
+          /tingkat/,
+        )
+        const room = await rpc(tutor, 'create_class($1,$2)', ['Kelas Python VII', 7])
+        assert.equal(room.grade, 7)
+        assert.equal((await rpc(student, 'join_class($1)', [room.join_code])).ok, false)
+        assert.equal((await rpc(pupil, 'join_class($1)', [room.join_code])).ok, true)
+        const deadline = new Date(Date.now() + 3600000).toISOString()
+        const args = [room.id, topic, 'Program stok', 'Kirim kode dan refleksi.', deadline]
+        await assert.rejects(rpc(tutor, 'create_assignment($1,$2,$3,$4,$5)', args), /published/)
+        await rpc(admin, 'publish_lesson($1,true,true)', [topic])
+        const assignment = await rpc(tutor, 'create_assignment($1,$2,$3,$4,$5)', args)
+        const answer =
+          'Kode Python\nstok = int(input())\nif stok < 3:\n    print("Pesan lagi")\n\nRefleksi\nAku menguji batas 3.'
+        await assert.rejects(
+          rpc(stranger, 'submit_assignment($1,$2)', [assignment.id, answer]),
+          /Gabung kelas/,
+        )
+        const submission = await rpc(pupil, 'submit_assignment($1,$2)', [assignment.id, answer])
+        assert.equal(submission.answer, answer)
+        await assert.rejects(
+          rpc(otherTutor, 'grade_submission($1,$2,$3)', [submission.id, 85, 'Bagus']),
+          /tutor ini/,
+        )
+        await rpc(tutor, 'grade_submission($1,$2,$3)', [submission.id, 90, 'Uji juga stok kosong.'])
+        const graded = await as(
+          pupil,
+          async () =>
+            (
+              await db.query('select score,feedback from public.submissions where id=$1', [
+                submission.id,
+              ])
+            ).rows[0],
+        )
+        assert.deepEqual(graded, { score: 90, feedback: 'Uji juga stok kosong.' })
+        await assert.rejects(
+          rpc(pupil, 'submit_assignment($1,$2)', [assignment.id, answer]),
+          /sudah dinilai/,
         )
       },
     )

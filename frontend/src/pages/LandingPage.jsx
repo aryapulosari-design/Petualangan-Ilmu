@@ -1,12 +1,16 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowRight, BookOpen, Check, Compass, HeartHandshake, Sparkles, Star } from 'lucide-react'
 import { AdventureMap } from '../components/adventure/AdventureMap'
 import { Brand, LinkButton, SubjectIcon, Tag, TextLink } from '../components/ui/Primitives'
 import { useLearning } from '../context/LearningContext'
 import CharacterAvatar from '../components/adventure/CharacterAvatar'
+import { pythonLabPath } from '../content/pythonSmp'
+import { computerSmpPath } from '../content/computerSmp'
+import { isSmpSubject } from '../lib/catalog'
 
 export default function LandingPage() {
   const { subjects, mode } = useLearning()
+  const sdSubjects = subjects.filter((subject) => !isSmpSubject(subject))
   return (
     <div className="landing">
       <a className="skip-link" href="#utama">
@@ -18,6 +22,7 @@ export default function LandingPage() {
           <a href="#cara-belajar">Cara belajar</a>
           <a href="#pulau">Pulau pengetahuan</a>
           <Link to="/sumber-belajar">Buku & sumber belajar</Link>
+          <Link to={pythonLabPath}>Belajar Python</Link>
         </nav>
         <div id="adventure-controls-slot" />
         <LinkButton to="/login" variant="secondary">
@@ -69,6 +74,14 @@ export default function LandingPage() {
                 <Check size={15} /> Misi belajar gratis
               </span>
             </div>
+            <div className="row wrap gap-sm">
+              <Link to={pythonLabPath} className="text-link">
+                Kelas Pemrograman SMP <ArrowRight size={16} />
+              </Link>
+              <Link to={computerSmpPath} className="text-link">
+                Komputer SMP <ArrowRight size={16} />
+              </Link>
+            </div>
           </div>
           <div className="hero-map">
             <div className="map-sticker">
@@ -102,7 +115,7 @@ export default function LandingPage() {
           <div className="section-heading">
             <div>
               <p className="eyebrow">DUNIA PENUH PENEMUAN</p>
-              <h2>{subjects.length} pulau, banyak cerita baru.</h2>
+              <h2>{sdSubjects.length} pulau, banyak cerita baru.</h2>
             </div>
             <p className="muted">
               Mulai dari angka hingga karya.
@@ -111,7 +124,7 @@ export default function LandingPage() {
             </p>
           </div>
           <div className="subject-grid">
-            {subjects.map((subject) => (
+            {sdSubjects.map((subject) => (
               <Link
                 to={`/jelajah/${subject.slug}`}
                 key={subject.id}
@@ -192,6 +205,8 @@ export default function LandingPage() {
 export function PublicCatalogPage() {
   const { subjects, lessons, editorialNotice, mode } = useLearning()
   const { subjectSlug } = useParams()
+  if (subjectSlug === 'komputer') return <Navigate to={computerSmpPath} replace />
+  if (subjectSlug === 'pemrograman-smp') return <Navigate to={pythonLabPath} replace />
   const subject = subjects.find((item) => item.slug === subjectSlug)
   if (!subject)
     return (
@@ -221,12 +236,12 @@ export function PublicCatalogPage() {
                 <Tag>Kelas {lesson.grade}</Tag>
                 <h2>{lesson.title}</h2>
                 <p>{lesson.content.summary}</p>
-                <p className="preview-text">
-                  {lesson.content.blocks[0]?.body ||
-                    lesson.content.scenes?.[0]?.text ||
-                    lesson.content.summary}
-                </p>
-                <TextLink to="/login">
+                {(lesson.content.blocks?.[0]?.body || lesson.content.scenes?.[0]?.text) && (
+                  <p className="preview-text">
+                    {lesson.content.blocks?.[0]?.body || lesson.content.scenes?.[0]?.text}
+                  </p>
+                )}
+                <TextLink to={`/student/lesson/${lesson.slug}`}>
                   {mode === 'demo'
                     ? 'Masuk demo untuk melanjutkan dan berlatih'
                     : 'Masuk untuk melanjutkan dan berlatih'}

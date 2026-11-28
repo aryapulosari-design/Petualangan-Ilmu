@@ -153,6 +153,7 @@ export default function MaterialRenderer({ content, character: characterProp }) 
       {content.video_url && !embedUrl && (
         <Notice>Tautan video belum sesuai format YouTube yang diizinkan.</Notice>
       )}
+      {content.practice_kind === 'account-simulation' && <AccountPractice />}
       {Array.isArray(content.source_refs) && (
         <section className="panel">
           <h2>Rujukan pendamping</h2>
@@ -176,6 +177,22 @@ export default function MaterialRenderer({ content, character: characterProp }) 
         </section>
       )}
     </div>
+  )
+}
+
+function AccountPractice() {
+  const [signedIn, setSignedIn] = useState(false)
+  return (
+    <section className="panel">
+      <h2>Simulasi akun</h2>
+      <p>Pakai akun contoh yang sudah disediakan untuk berlatih.</p>
+      <p role="status">
+        {signedIn ? 'Sedang masuk sebagai Bintang Contoh.' : 'Kamu sudah keluar dari akun contoh.'}
+      </p>
+      <Button type="button" onClick={() => setSignedIn(!signedIn)}>
+        {signedIn ? 'Keluar dari simulasi' : 'Masuk dengan akun contoh'}
+      </Button>
+    </section>
   )
 }
 function sourceUrl(value) {

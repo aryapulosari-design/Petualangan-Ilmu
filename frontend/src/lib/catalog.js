@@ -1,5 +1,9 @@
 // Metadata tampilan saja. Modul ini tidak memuat soal atau kunci jawaban.
 import { islandTheme } from './islandThemes.js'
+export const schoolGrades = [1, 2, 3, 4, 5, 6, 7]
+export const isSmpSubject = ({ slug }) => slug === 'komputer' || slug === 'pemrograman-smp'
+export const schoolGradeLabel = (grade) =>
+  Number(grade) === 7 ? 'Kelas VII SMP' : `Kelas ${grade} SD`
 export const avatars = [
   { id: 'fox', emoji: '🦊', label: 'Rubah penasaran' },
   { id: 'panda', emoji: '🐼', label: 'Panda penyabar' },
@@ -16,6 +20,8 @@ export const subjectAppearance = {
   pancasila: { icon: 'heart', color: 'pink', island: 'Desa Sahabat' },
   'bahasa-inggris': { icon: 'globe', color: 'blue', island: 'Teluk Bahasa' },
   'seni-budaya': { icon: 'palette', color: 'lavender', island: 'Bukit Kreasi' },
+  komputer: { icon: 'book', color: 'blue', island: 'Komputer & Literasi Digital' },
+  'pemrograman-smp': { icon: 'book', color: 'blue', island: 'Kelas Pemrograman SMP' },
 }
 export const decorateSubject = (subject) => ({
   icon: 'book',

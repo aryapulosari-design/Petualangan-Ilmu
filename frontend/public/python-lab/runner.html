@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="id">
+  <meta charset="utf-8" />
+  <meta name="referrer" content="no-referrer" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.asm.js; worker-src blob:; child-src blob:; connect-src https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.asm.wasm https://cdn.jsdelivr.net/pyodide/v0.27.7/full/python_stdlib.zip https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide-lock.json; base-uri 'none'; form-action 'none'"
+  />
+  <title>Mesin Python</title>
+  <script>
+    function executePython() {
+      const send = self.postMessage.bind(self)
+      const indexURL = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/'
+      for (const name of ['Worker', 'SharedWorker', 'BroadcastChannel', 'WebTransport']) {
+        Object.defineProperty(self, name, {
+          value: undefined,
+          writable: false,
+          configurable: false,
+        })
+      }
+
+      self.onmessage = async ({ data: { code, inputs } }) => {
+        try {
+          importScripts(indexURL + 'pyodide.js')
+          const python = await self.loadPyodide({ indexURL, fullStdLib: false })
+          send({ type: 'ready' })
+          const results = []
+          for (const input of inputs) {
+            const lines = input.split('\n')
+            let output = ''
+            let bytes = 0
+            let error = ''
+            const decoder = new TextDecoder()
+            python.setStdin({ stdin: () => lines.shift() })
+            const write = (buffer) => {
+              if (bytes < 6000)
+                output += decoder.decode(buffer.subarray(0, 6000 - bytes), { stream: true })
+              bytes += buffer.length
+              return buffer.length
+            }
+            python.setStdout({ write })
+            python.setStderr({ batched: (line) => (error = (error + line + '\n').slice(0, 800)) })
+            const globals = python.toPy({ __name__: '__main__' })
+            try {
+              const value = python.runPython(code, { globals })
+              if (value instanceof python.ffi.PyProxy) value.destroy()
+              python.runPython('import sys; sys.stdout.flush(); sys.stderr.flush()')
+            } catch (err) {
+              const details = String(err)
+              const codeLocation = details.indexOf('  File "<exec>"')
+              error = (codeLocation >= 0 ? details.slice(codeLocation) : details)
+                .slice(-1000)
+                .trim()
+            } finally {
+              globals.destroy()
+            }
+            results.push({ output: output + decoder.decode(), error, limited: bytes > 6000 })
+          }
+          send({ type: 'results', results })
+        } catch (error) {
+          console.error('Python engine failed', error)
+          send({ type: 'failed' })
+        }
+      }
+    }
+
+    let worker
+    addEventListener('message', (event) => {
+      if (event.source !== parent || event.data !== 'python-lab' || event.ports.length !== 1) return
+      const [port] = event.ports
+      port.onmessage = ({ data }) => {
+        if (worker || typeof data?.code !== 'string' || data.code.length > 2400) return
+        if (!Array.isArray(data.inputs) || data.inputs.length < 1 || data.inputs.length > 3) return
+        if (data.inputs.some((input) => typeof input !== 'string' || input.length > 1000)) return
+        const url = URL.createObjectURL(
+          new Blob(['(' + executePython + ')()'], { type: 'text/javascript' }),
+        )
+        try {
+          worker = new Worker(url)
+          let ready = false
+          worker.onmessage = ({ data: result }) => {
+            if (result?.type === 'ready') {
+              if (!ready) port.postMessage({ type: 'ready' })
+              ready = true
+            } else {
+              worker.terminate()
+              const valid =
+                result?.type === 'results' &&
+                Array.isArray(result.results) &&
+                result.results.length === data.inputs.length &&
+                result.results.every(
+                  (entry) =>
+                    typeof entry?.output === 'string' &&
+                    entry.output.length <= 6000 &&
+                    typeof entry.error === 'string' &&
+                    entry.error.length <= 1000 &&
+                    typeof entry.limited === 'boolean',
+                )
+              port.postMessage(valid ? result : { type: 'failed' })
+            }
+          }
+          worker.onerror = () => {
+            worker.terminate()
+            port.postMessage({ type: 'failed' })
+          }
+          worker.postMessage(data)
+        } catch {
+          port.postMessage({ type: 'failed' })
+        } finally {
+          URL.revokeObjectURL(url)
+        }
+      }
+    })
+    addEventListener('pagehide', () => worker?.terminate())
+  </script>
+</html>

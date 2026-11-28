@@ -8,13 +8,16 @@ import CharacterAvatar from '../../components/adventure/CharacterAvatar'
 import { useAdventureMotion } from '../../components/adventure/AdventureMotion'
 import { QuizCelebration, AnswerReaction } from '../../components/adventure/QuizFeedback'
 import { islandTheme } from '../../lib/islandThemes'
+import { clearQuizDraft, readQuizDraft, saveQuizDraft } from '../../lib/quizDraft'
 
 export default function QuizRoute() {
   const { lessonId } = useParams()
-  return <QuizPage key={lessonId} lessonId={lessonId} />
+  const { session, profile } = useLearning()
+  const actor = session?.user_id || profile.id
+  return <QuizPage key={`${actor}:${lessonId}`} lessonId={lessonId} actor={actor} />
 }
 
-function QuizPage({ lessonId }) {
+function QuizPage({ lessonId, actor }) {
   const { getLesson, getSubject, startQuiz, submitQuiz, mode } = useLearning()
   const { enabled } = useAdventureMotion()
   const lesson = getLesson(lessonId)
@@ -24,16 +27,39 @@ function QuizPage({ lessonId }) {
   const [loading, setLoading] = useState(true)
   const [retry, setRetry] = useState(0)
   const start = useRef(startQuiz)
+  const questionPanel = useRef(null)
+  const focusQuestion = useRef(false)
   useEffect(() => {
     let active = true
+    const draft = readQuizDraft(actor, lessonId)
     setLoading(true)
     setError('')
     Promise.resolve()
-      .then(() => start.current(lessonId))
+      .then(() => start.current(lessonId, draft))
       .then((session) => {
         if (active) {
           setQuiz(session.questions)
           setAttemptId(session.attempt_id)
+          if (draft?.attemptId === session.attempt_id) {
+            setAnswers(
+              Object.fromEntries(
+                session.questions.flatMap((question) => {
+                  const choice = draft.answers?.[question.id]
+                  return Number.isInteger(choice) && choice >= 0 && choice < question.options.length
+                    ? [[question.id, choice]]
+                    : []
+                }),
+              ),
+            )
+            setIndex(
+              Number.isInteger(draft.index)
+                ? Math.max(0, Math.min(draft.index, session.questions.length - 1))
+                : 0,
+            )
+          } else {
+            setAnswers({})
+            setIndex(0)
+          }
         }
       })
       .catch((err) => {
@@ -45,13 +71,34 @@ function QuizPage({ lessonId }) {
     return () => {
       active = false
     }
-  }, [lessonId, retry])
+  }, [lessonId, actor, retry])
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState({})
   const [error, setError] = useState('')
   const submitted = useRef(false)
   const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
+  useEffect(() => {
+    if (!loading && attemptId && !submitted.current && quiz.length)
+      saveQuizDraft(actor, lessonId, {
+        attemptId,
+        questionIds: quiz.map((question) => question.id),
+        answers,
+        index,
+      })
+  }, [actor, lessonId, attemptId, quiz, answers, index, loading])
+  useEffect(() => {
+    if (focusQuestion.current && questionPanel.current) {
+      focusQuestion.current = false
+      questionPanel.current.focus()
+    }
+  }, [index])
+  function goToQuestion(next) {
+    if (next !== index) {
+      focusQuestion.current = true
+      setIndex(next)
+    }
+  }
   if (loading) return <p role="status">Menyiapkan latihanmu…</p>
   if (error && !quiz.length)
     return (
@@ -77,7 +124,7 @@ function QuizPage({ lessonId }) {
     if (submitted.current) return
     const missing = quiz.findIndex((item) => answers[item.id] === undefined)
     if (missing !== -1) {
-      setIndex(missing)
+      goToQuestion(missing)
       setError('Masih ada soal yang belum dijawab. Coba dulu, tidak apa-apa jika belum yakin.')
       return
     }
@@ -90,6 +137,7 @@ function QuizPage({ lessonId }) {
         quiz.map((item) => item.id),
         answers,
       )
+      clearQuizDraft(actor, lessonId)
       navigate(`/student/quiz/${lessonId}/result/${attemptId}`, { replace: true })
     } catch (err) {
       submitted.current = false
@@ -120,7 +168,7 @@ function QuizPage({ lessonId }) {
         <p className="muted">Tanpa hitung mundur. Ambil waktumu dan coba yang terbaik.</p>
       </div>
       <div className="quiz-progress">
-        <div className="row between">
+        <div className="row between" aria-live="polite">
           <strong>
             Soal {index + 1} dari {quiz.length}
           </strong>
@@ -136,6 +184,9 @@ function QuizPage({ lessonId }) {
         </div>
       </div>
       <m.article
+        ref={questionPanel}
+        tabIndex={-1}
+        aria-label={`Soal ${index + 1}`}
         className="quiz-question rounded-3xl border-2"
         key={question.id}
         initial={enabled ? { opacity: 0, y: 10 } : false}
@@ -172,7 +223,11 @@ function QuizPage({ lessonId }) {
         </fieldset>
         {error && <Notice error>{error}</Notice>}
         <div className="quiz-controls">
-          <Button variant="secondary" disabled={index === 0} onClick={() => setIndex(index - 1)}>
+          <Button
+            variant="secondary"
+            disabled={index === 0 || busy}
+            onClick={() => goToQuestion(index - 1)}
+          >
             <ArrowLeft size={16} />
             Sebelumnya
           </Button>
@@ -181,7 +236,7 @@ function QuizPage({ lessonId }) {
               Kumpulkan latihan <CheckCircle2 size={17} />
             </Button>
           ) : (
-            <Button onClick={() => setIndex(index + 1)}>
+            <Button onClick={() => goToQuestion(index + 1)}>
               Selanjutnya
               <ArrowRight size={17} />
             </Button>
@@ -195,7 +250,7 @@ function QuizPage({ lessonId }) {
             aria-label={`Soal ${itemIndex + 1}${answers[item.id] !== undefined ? ', sudah dijawab' : ''}`}
             aria-current={index === itemIndex ? 'step' : undefined}
             className={`${answers[item.id] !== undefined ? 'answered' : ''} ${index === itemIndex ? 'current' : ''}`}
-            onClick={() => setIndex(itemIndex)}
+            onClick={() => goToQuestion(itemIndex)}
           >
             {itemIndex + 1}
           </button>

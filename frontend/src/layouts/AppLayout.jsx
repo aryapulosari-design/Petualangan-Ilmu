@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BookOpen,
   Compass,
+  Code2,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -16,11 +17,13 @@ import { useLearning } from '../context/LearningContext'
 import { avatars } from '../lib/catalog'
 import { Brand, Notice, XPBar } from '../components/ui/Primitives'
 import CharacterAvatar from '../components/adventure/CharacterAvatar'
+import { pythonLabPath } from '../content/pythonSmp'
 
 const studentLinks = [
   { to: '/student', end: true, label: 'Peta belajar', icon: Compass },
   { to: '/student#materi', label: 'Jelajahi materi', icon: BookOpen },
   { to: '/student/classes', label: 'Kelas saya', icon: Users },
+  { to: pythonLabPath, label: 'Belajar Python', icon: Code2 },
   { to: '/student/progress', label: 'Progres belajar', icon: Sprout },
   { to: '/sumber-belajar', label: 'Buku & sumber belajar', icon: BookOpen },
 ]
@@ -52,6 +55,14 @@ export default function AppLayout() {
       ? [{ to: '/tutor', label: 'Ruang tutor', icon: GraduationCap }]
       : [{ to: '/admin', label: 'Studio konten', icon: LayoutDashboard }]
   const avatar = avatars.find((entry) => entry.id === profile.avatar) || avatars[0]
+  async function leave() {
+    try {
+      await logout()
+      navigate('/', { replace: true })
+    } catch {
+      /* Provider menampilkan kegagalan. */
+    }
+  }
   return (
     <div className="app-shell">
       <a className="skip-link" href="#konten">
@@ -100,17 +111,7 @@ export default function AppLayout() {
           <Link to="/" className="sidebar-home">
             Tentang Petualangan Ilmu <ArrowUpRight size={16} />
           </Link>
-          <button
-            className="nav-link logout"
-            onClick={async () => {
-              try {
-                await logout()
-                navigate('/')
-              } catch {
-                /* Provider menampilkan kegagalan. */
-              }
-            }}
-          >
+          <button className="nav-link logout" onClick={leave}>
             <LogOut size={18} />
             {mode === 'demo' ? 'Keluar dari demo' : 'Keluar'}
           </button>
@@ -161,6 +162,9 @@ export default function AppLayout() {
               </span>
               <Settings2 size={16} />
             </Link>
+            <button type="button" className="mobile-logout" onClick={leave}>
+              <LogOut size={16} aria-hidden="true" /> Keluar
+            </button>
           </div>
         </header>
         {student && (

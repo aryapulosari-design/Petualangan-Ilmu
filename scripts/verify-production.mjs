@@ -13,6 +13,8 @@ export async function verifyProduction(root = 'dist') {
   for (const marker of [
     'petualangan-ilmu:demo:v2',
     'Perkalian di kebun Nara',
+    'Di mana berkas laporan biasanya tetap tersimpan setelah laptop dimatikan?',
+    'Apa yang dilakukan return pada fungsi biaya?',
     'demo-student',
     'quiz-first:',
     'SupabaseProvider-',

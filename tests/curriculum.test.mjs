@@ -60,8 +60,8 @@ test('Seluruh 216 topik berisi materi, aktivitas, sumber, dan tepat lima soal dr
         100,
       )
     }
-  assert.equal(demoLessons.length, 332)
-  assert.equal(demoQuestions.length, 1660)
+  assert.equal(demoLessons.length, 340)
+  assert.equal(demoQuestions.length, 1700)
 })
 test('Contoh matematika pecahan, satuan, FPB, rasio dan volume mempunyai hasil yang benar', () => {
   const check = (prompt, answer) => {

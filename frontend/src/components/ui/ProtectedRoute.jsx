@@ -5,7 +5,14 @@ import { EmptyState, LinkButton } from './Primitives'
 export default function ProtectedRoute({ role }) {
   const { session, mode } = useLearning()
   const location = useLocation()
-  if (!session) return <Navigate to="/login" state={{ from: location.pathname }} replace />
+  if (!session)
+    return (
+      <Navigate
+        to="/login"
+        state={{ from: location.pathname + location.search + location.hash }}
+        replace
+      />
+    )
   if (role && session.role !== role)
     return (
       <main className="standalone">

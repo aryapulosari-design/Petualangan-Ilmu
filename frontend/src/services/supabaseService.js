@@ -7,14 +7,32 @@ export function createSupabaseService(client) {
     return data
   }
   const rpc = (name, params) => result(client.rpc(name, params))
-  async function loadSnapshot(user) {
+  async function loadCatalog() {
     const [subjects, lessons] = await Promise.all([
       result(client.from('subjects').select('*').order('name')),
-      result(client.from('lessons').select('*').order('title')),
+      result(
+        client
+          .from('lessons')
+          .select(
+            'id,subject_id,author_id,title,slug,grade,phase,chapter,difficulty,status,duration,summary:content->>summary,content_kind:content->>content_kind',
+          )
+          .order('title'),
+      ),
     ])
-    const state = {
+    return {
       subjects: subjects.map(decorateSubject),
-      lessons,
+      lessons: lessons.map(({ summary, content_kind, ...lesson }) => ({
+        ...lesson,
+        content: { summary, content_kind },
+      })),
+    }
+  }
+  async function loadLessonContent(id) {
+    const lesson = await result(client.from('lessons').select('content').eq('id', id).single())
+    return lesson.content
+  }
+  async function loadSnapshot(user) {
+    const state = {
       profile: null,
       session: null,
       total_xp: 0,
@@ -112,6 +130,8 @@ export function createSupabaseService(client) {
     result,
     rpc,
     loadSnapshot,
+    loadCatalog,
+    loadLessonContent,
     signIn: (email, password) => result(client.auth.signInWithPassword({ email, password })),
     signUp: (email, password, profile, redirectTo) =>
       result(

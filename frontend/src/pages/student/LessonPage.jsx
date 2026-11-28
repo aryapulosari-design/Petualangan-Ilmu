@@ -4,16 +4,21 @@ import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Clock3, Star } from 'luc
 import MaterialRenderer from '../../components/ui/MaterialRenderer'
 import { Button, LinkButton, Notice, SubjectIcon, Tag } from '../../components/ui/Primitives'
 import { useLearning } from '../../context/LearningContext'
+import { useLessonContent } from '../../context/useLessonContent'
 import { findTextbook } from '../../lib/textbooks'
 import CpReferencePanel from '../../components/ui/CpReferencePanel'
 import { findAdventureCourse } from '../../lib/adventureCourseCatalog'
 import { islandTheme } from '../../lib/islandThemes'
+import { pythonLabPath, pythonModules } from '../../content/pythonSmp'
+import { computerModules, computerSmpPath } from '../../content/computerSmp'
 
 export default function LessonPage() {
   const { slug } = useParams()
   const { readLessonIds, completeReading, getLesson, getSubject, editorialNotice, mode } =
     useLearning()
-  const lesson = getLesson(slug)
+  const moduleSlug = computerModules.find((entry) => entry.legacySlug === slug)?.slug || slug
+  const lesson = getLesson(moduleSlug)
+  const { content, loading, error: contentError, retryContent } = useLessonContent(lesson)
   const navigate = useNavigate()
   const [error, setError] = useState('')
   if (!lesson)
@@ -23,9 +28,18 @@ export default function LessonPage() {
         <LinkButton to="/student">Kembali ke peta</LinkButton>
       </div>
     )
+  if (loading) return <p role="status">Memuat isi materi…</p>
+  if (contentError)
+    return (
+      <Notice error>
+        Isi materi belum dapat dimuat. <Button onClick={retryContent}>Coba lagi</Button>
+      </Notice>
+    )
   const subject = getSubject(lesson.subject_id)
-  const book = findTextbook(lesson.content.book_id)
-  const course = findAdventureCourse(lesson.content.course_id)
+  const book = findTextbook(content.book_id)
+  const course = findAdventureCourse(content.course_id)
+  const pythonModule = pythonModules.find((entry) => entry.slug === lesson.slug)
+  const computerModule = computerModules.find((entry) => entry.slug === lesson.slug)
   const complete = readLessonIds.includes(lesson.id)
   async function finish() {
     try {
@@ -52,7 +66,7 @@ export default function LessonPage() {
           </Tag>
         </div>
         <h1>{lesson.title}</h1>
-        <p className="reading-summary">{lesson.content.summary}</p>
+        <p className="reading-summary">{content.summary}</p>
         <div className="lesson-meta">
           <span>
             <Clock3 size={15} />±{lesson.duration} menit membaca
@@ -126,25 +140,36 @@ export default function LessonPage() {
         </div>
         <MaterialRenderer
           key={lesson.id}
-          content={lesson.content}
+          content={content}
           character={islandTheme(subject.slug).character}
         />
-        {lesson.content.cp_reference && (
-          <CpReferencePanel
-            key={`cp-${lesson.id}`}
-            elementIds={lesson.content.cp_reference.element_ids}
-          />
+        {content.cp_reference && (
+          <CpReferencePanel key={`cp-${lesson.id}`} elementIds={content.cp_reference.element_ids} />
         )}
-        <section className="panel">
-          <h2>Baca lebih jauh</h2>
-          <p>Buka buku atau panduan resmi untuk kelas dan pelajaran ini bersama pendampingmu.</p>
-          <LinkButton
-            to={`/sumber-belajar?grade=${lesson.grade}&subject=${subject.slug}`}
-            variant="secondary"
-          >
-            Buku & sumber pendamping
-          </LinkButton>
-        </section>
+        {pythonModule ? (
+          <section className="panel">
+            <h2>Praktik di editor Python</h2>
+            <LinkButton to={`${pythonLabPath}/${pythonModule.slug}`}>Buka modul Python</LinkButton>
+          </section>
+        ) : computerModule ? (
+          <section className="panel">
+            <h2>Studi kasus dan latihan</h2>
+            <LinkButton to={`${computerSmpPath}/${computerModule.slug}`}>
+              Buka modul Komputer SMP
+            </LinkButton>
+          </section>
+        ) : (
+          <section className="panel">
+            <h2>Baca lebih jauh</h2>
+            <p>Buka buku atau panduan resmi untuk kelas dan pelajaran ini bersama pendampingmu.</p>
+            <LinkButton
+              to={`/sumber-belajar?grade=${lesson.grade}&subject=${subject.slug}`}
+              variant="secondary"
+            >
+              Buku & sumber pendamping
+            </LinkButton>
+          </section>
+        )}
         <div className="finish-reading">
           <span className="finish-icon">
             <CheckCircle2 size={30} />

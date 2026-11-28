@@ -1,3 +1,4 @@
+import { schoolGradeLabel, schoolGrades } from '../../lib/catalog'
 import { useRef, useState } from 'react'
 import { BookOpen, CheckCircle2, Database, Download, FileJson, Upload } from 'lucide-react'
 import { Button, Field, LinkButton, Notice, PageHeading, Tag } from '../../components/ui/Primitives'
@@ -259,9 +260,9 @@ export default function AdminPage() {
           </div>
           <Field label="Tingkat">
             <select value={grade} onChange={(event) => setGrade(Number(event.target.value))}>
-              {[1, 2, 3, 4, 5, 6].map((value) => (
+              {schoolGrades.map((value) => (
                 <option key={value} value={value}>
-                  Kelas {value}
+                  {schoolGradeLabel(value)}
                 </option>
               ))}
             </select>

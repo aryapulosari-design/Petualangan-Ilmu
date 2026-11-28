@@ -1527,3 +1527,51 @@ select:focus {
     transform: none;
   }
 }
+.mobile-logout {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .mobile-logout {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 44px;
+    padding-inline: 0.5rem;
+    border-radius: 0.75rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .quiz-layout .quiz-header {
+    text-align: left;
+    margin: 0.5rem 0;
+    padding: 0;
+    min-height: 0;
+  }
+
+  .quiz-layout .quiz-header h1 {
+    margin: 0 0 0.25rem;
+    font-size: clamp(1.15rem, 5vw, 1.5rem);
+  }
+
+  .quiz-layout .quiz-header > p {
+    margin: 0;
+    max-width: none;
+  }
+
+  .quiz-layout .quiz-mentor,
+  .quiz-layout .quiz-header > .tag,
+  .quiz-layout .question-number {
+    display: none;
+  }
+
+  .quiz-layout .quiz-progress {
+    margin: 0.75rem 0;
+  }
+}
+
+.quiz-layout :is(a, button, input, article):focus {
+  scroll-margin-block: 1rem 5.5rem;
+}

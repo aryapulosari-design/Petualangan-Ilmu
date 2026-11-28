@@ -1,3 +1,4 @@
+import { schoolGradeLabel, schoolGrades } from '../../lib/catalog'
 import { useState } from 'react'
 import { BookOpen, Check, ClipboardList, Plus, Users } from 'lucide-react'
 import {
@@ -9,10 +10,16 @@ import {
   Notice,
   PageHeading,
   Tag,
+  TextLink,
 } from '../../components/ui/Primitives'
 import { useLearning } from '../../context/LearningContext'
 import ContentStudio from '../../components/ContentStudio'
 import SubmissionFile from '../../components/ui/SubmissionFile'
+import MaterialRenderer from '../../components/ui/MaterialRenderer'
+import { useLessonContent } from '../../context/useLessonContent'
+import { jakartaDate } from '../../lib/learning'
+import { pythonLabPath, pythonModules } from '../../content/pythonSmp'
+import { computerModules, computerSmpPath } from '../../content/computerSmp'
 
 export default function TutorPage() {
   const demo = useLearning()
@@ -27,7 +34,8 @@ export default function TutorPage() {
   const [title, setTitle] = useState('')
   const [instructions, setInstructions] = useState('')
   const [lessonId, setLessonId] = useState('')
-  const [due, setDue] = useState(new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10))
+  const [previewId, setPreviewId] = useState('')
+  const [due, setDue] = useState(jakartaDate(new Date(Date.now() + 7 * 86_400_000)))
   async function action(task) {
     if (busy) return
     setBusy(true)
@@ -45,6 +53,9 @@ export default function TutorPage() {
     (lesson) =>
       lesson.grade === currentClass?.grade && (mode === 'demo' || lesson.status === 'published'),
   )
+  const selectedLesson =
+    filteredLessons.find((lesson) => lesson.id === lessonId) || filteredLessons[0]
+  const previewLesson = selectedLesson?.id === previewId ? selectedLesson : null
   return (
     <>
       <PageHeading eyebrow="RUANG KAKAK TUTOR" title="Temani setiap langkah kecil.">
@@ -118,9 +129,9 @@ export default function TutorPage() {
             </Field>
             <Field label="Tingkat kelas">
               <select value={grade} onChange={(event) => setGrade(Number(event.target.value))}>
-                {[1, 2, 3, 4, 5, 6].map((value) => (
+                {schoolGrades.map((value) => (
                   <option key={value} value={value}>
-                    Kelas {value}
+                    {schoolGradeLabel(value)}
                   </option>
                 ))}
               </select>
@@ -143,11 +154,7 @@ export default function TutorPage() {
                 <p className="small muted">
                   {demo.students
                     .filter((s) => s.class_id === classroom.id)
-                    .map(
-                      (s) =>
-                        s.display_name +
-                        (s.average_score != null ? ' · rata-rata ' + s.average_score : ''),
-                    )
+                    .map((s) => s.display_name)
                     .join(', ') || 'Belum ada anggota'}
                 </p>
                 <div className="class-code">
@@ -174,7 +181,7 @@ export default function TutorPage() {
                 class_id: assignmentClass,
                 title,
                 instructions,
-                lesson_id: lessonId || filteredLessons[0]?.id,
+                lesson_id: selectedLesson?.id,
                 due_at: `${due}T16:59:59.000Z`,
               })
               setTitle('')
@@ -204,7 +211,7 @@ export default function TutorPage() {
             </Field>
             <Field label="Materi pendamping">
               <select
-                value={lessonId || filteredLessons[0]?.id || ''}
+                value={selectedLesson?.id || ''}
                 onChange={(event) => setLessonId(event.target.value)}
                 required
               >
@@ -216,6 +223,16 @@ export default function TutorPage() {
               </select>
             </Field>
           </div>
+          {selectedLesson && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setPreviewId(previewId === selectedLesson.id ? '' : selectedLesson.id)}
+            >
+              <BookOpen size={17} />
+              {previewId === selectedLesson.id ? 'Tutup materi' : 'Tampilkan materi'}
+            </Button>
+          )}
           <div className="form-grid">
             <Field label="Judul tugas">
               <input
@@ -232,7 +249,7 @@ export default function TutorPage() {
                 value={due}
                 onChange={(event) => setDue(event.target.value)}
                 required
-                min={new Date().toISOString().slice(0, 10)}
+                min={jakartaDate()}
               />
             </Field>
           </div>
@@ -246,11 +263,12 @@ export default function TutorPage() {
               placeholder="Apa yang perlu anak amati, lakukan, dan ceritakan?"
             />
           </Field>
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" disabled={busy || !selectedLesson}>
             <Plus size={17} />
             {mode === 'demo' ? 'Simpan tugas demo' : 'Simpan tugas'}
           </Button>
         </form>
+        {previewLesson && <TeachingPreview lesson={previewLesson} key={previewLesson.id} />}
       </section>
       <section className="history-section">
         <div className="section-heading">
@@ -284,19 +302,109 @@ export default function TutorPage() {
         )}
       </section>
       <section className="panel">
-        <h2>Tugas yang sudah dibuat</h2>
-        {demo.assignments.map((assignment) => (
-          <div className="assignment-summary" key={assignment.id}>
-            <div>
-              <h3>{assignment.title}</h3>
-              <p>{demo.classes.find((classroom) => classroom.id === assignment.class_id)?.name}</p>
+        <h2>Progres per tugas</h2>
+        {demo.assignments.map((assignment) => {
+          const members = demo.students.filter(
+            (student) => student.class_id === assignment.class_id,
+          )
+          const submissions = new Map(
+            demo.submissions
+              .filter((entry) => entry.assignment_id === assignment.id)
+              .map((entry) => [entry.student_id, entry]),
+          )
+          const graded = members.filter(
+            (member) => submissions.get(member.id)?.score != null,
+          ).length
+          const waiting = members.filter(
+            (member) => submissions.get(member.id)?.score === null,
+          ).length
+          return (
+            <div className="assignment-summary" key={assignment.id}>
+              <div>
+                <h3>{assignment.title}</h3>
+                <p>
+                  {demo.classes.find((classroom) => classroom.id === assignment.class_id)?.name}
+                </p>
+                <p>
+                  {members.length - graded - waiting} belum mengumpulkan · {waiting} menunggu
+                  komentar · {graded} sudah diberi umpan balik
+                </p>
+                {members.length > 0 && (
+                  <details>
+                    <summary>Lihat status murid</summary>
+                    <ul>
+                      {members.map((member) => {
+                        const submission = submissions.get(member.id)
+                        return (
+                          <li key={member.id}>
+                            {member.display_name} —{' '}
+                            {submission
+                              ? submission.score === null
+                                ? 'Menunggu komentar'
+                                : 'Sudah diberi umpan balik'
+                              : 'Belum mengumpulkan'}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </details>
+                )}
+              </div>
+              <span className="small muted">{formatDate(assignment.due_at)}</span>
             </div>
-            <span className="small muted">{formatDate(assignment.due_at)}</span>
-          </div>
-        ))}
+          )
+        })}
       </section>
       {mode === 'supabase' && <ContentStudio />}
     </>
+  )
+}
+
+function TeachingPreview({ lesson }) {
+  const { getSubject } = useLearning()
+  const pythonModule = pythonModules.find((entry) => entry.slug === lesson.slug)
+  const computerModule = computerModules.find((entry) => entry.slug === lesson.slug)
+  const { content, loading, error, retryContent } = useLessonContent(lesson)
+  if (loading) return <p role="status">Memuat materi untuk ditampilkan…</p>
+  if (error)
+    return (
+      <Notice error>
+        Materi belum bisa dibuka. <Button onClick={retryContent}>Coba lagi</Button>
+      </Notice>
+    )
+  if (!content) return null
+  return (
+    <section className="panel teaching-preview">
+      <h3>{lesson.title}</h3>
+      <h4>Panduan untuk Kakak Tutor</h4>
+      <ol>
+        <li>{content.tutor_guide?.goal || content.objectives?.[0] || content.summary}</li>
+        <li>
+          {content.tutor_guide?.demonstration ||
+            'Tunjukkan satu contoh dari materi dan jelaskan setiap langkah.'}
+        </li>
+        <li>
+          {content.tutor_guide?.check ||
+            'Berikan contoh baru dan minta murid menjelaskan jawabannya dengan kata sendiri.'}
+        </li>
+      </ol>
+      {getSubject(lesson.subject_id) && (
+        <p className="small muted">
+          {getSubject(lesson.subject_id).name} · Kelas {lesson.grade}
+        </p>
+      )}
+      <MaterialRenderer content={content} />
+      {pythonModule && (
+        <TextLink to={`${pythonLabPath}/${pythonModule.slug}`}>
+          Buka contoh dan editor Python
+        </TextLink>
+      )}
+      {computerModule && (
+        <TextLink to={`${computerSmpPath}/${computerModule.slug}`}>
+          Buka studi kasus dan latihan
+        </TextLink>
+      )}
+    </section>
   )
 }
 

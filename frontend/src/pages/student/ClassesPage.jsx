@@ -13,6 +13,7 @@ import {
 import SubmissionFile from '../../components/ui/SubmissionFile'
 import { useLearning } from '../../context/LearningContext'
 import CharacterAvatar from '../../components/adventure/CharacterAvatar'
+import { pythonLabPath, pythonModules } from '../../content/pythonSmp'
 
 export default function ClassesPage() {
   const { classes, memberships, assignments, submissions, joinClass, submitAssignment, mode } =
@@ -22,6 +23,14 @@ export default function ClassesPage() {
   const [error, setError] = useState('')
   const [joining, setJoining] = useState(false)
   const mine = classes.filter((classroom) => memberships.includes(classroom.id))
+  const today = assignments
+    .filter(
+      (assignment) =>
+        memberships.includes(assignment.class_id) &&
+        new Date(assignment.due_at).getTime() >= Date.now() &&
+        !submissions.some((entry) => entry.assignment_id === assignment.id && entry.score != null),
+    )
+    .sort((first, second) => new Date(first.due_at) - new Date(second.due_at))[0]
   async function join(event) {
     event.preventDefault()
     if (joining) return
@@ -43,6 +52,22 @@ export default function ClassesPage() {
       <PageHeading eyebrow="TUMBUH BERSAMA" title="Kelas kecil, semangat besar.">
         Ada kakak tutor yang menemani langkah belajarmu.
       </PageHeading>
+      {today && (
+        <section className="panel">
+          <h2>Belajar Hari Ini</h2>
+          <h3>{today.title}</h3>
+          <p>
+            {mine.find((classroom) => classroom.id === today.class_id)?.name} · Tenggat{' '}
+            {formatDate(today.due_at)}
+          </p>
+          <div className="row gap-sm wrap">
+            <AssignmentLessonLink assignment={today} />
+            <a className="text-link" href={`#tugas-${today.id}`}>
+              Buka tugas
+            </a>
+          </div>
+        </section>
+      )}
       <div className="buddy-tip">
         <CharacterAvatar character="piko" emotion="semangat" size={76} decorative />
         <p>
@@ -139,7 +164,7 @@ export default function ClassesPage() {
 }
 
 function AssignmentCard({ assignment, submission, onSubmit }) {
-  const { mode, uploadFile } = useLearning()
+  const { mode, uploadFile, getLesson } = useLearning()
   const [file, setFile] = useState(null)
   const [busy, setBusy] = useState(false)
   const [answer, setAnswer] = useState(submission?.answer || '')
@@ -147,8 +172,11 @@ function AssignmentCard({ assignment, submission, onSubmit }) {
   const [message, setMessage] = useState('')
   const graded = submission?.score !== null && submission?.score !== undefined
   const overdue = new Date(assignment.due_at).getTime() < Date.now()
+  const isPython = pythonModules.some(
+    (entry) => entry.slug === getLesson(assignment.lesson_id)?.slug,
+  )
   return (
-    <article className="assignment-card panel">
+    <article id={`tugas-${assignment.id}`} className="assignment-card panel">
       <div className="row between wrap gap-sm">
         <Tag color={graded ? 'mint' : submission ? 'blue' : 'peach'}>
           {graded
@@ -164,7 +192,7 @@ function AssignmentCard({ assignment, submission, onSubmit }) {
       </div>
       <h3>{assignment.title}</h3>
       <p className="preserve-lines">{assignment.instructions}</p>
-      <TextLink to={`/student/lesson/${assignment.lesson_id}`}>Baca materi pendamping</TextLink>
+      <AssignmentLessonLink assignment={assignment} />
       {submission?.file_path && <SubmissionFile path={submission.file_path} />}
       {graded ? (
         <div className="graded-feedback">
@@ -179,6 +207,10 @@ function AssignmentCard({ assignment, submission, onSubmit }) {
             <Tag color="cream">+15 XP{mode === 'demo' ? ' demo' : ''} pada penilaian pertama</Tag>
           </div>
         </div>
+      ) : isPython ? (
+        <p className="small">
+          {overdue ? 'Tenggat tugas sudah lewat.' : 'Kirim kode dan refleksimu dari editor Python.'}
+        </p>
       ) : (
         <form
           onSubmit={async (event) => {
@@ -249,4 +281,17 @@ function AssignmentCard({ assignment, submission, onSubmit }) {
       )}
     </article>
   )
+}
+
+function AssignmentLessonLink({ assignment }) {
+  const { getLesson } = useLearning()
+  const slug = getLesson(assignment.lesson_id)?.slug
+  if (pythonModules.some((entry) => entry.slug === slug)) {
+    return (
+      <TextLink to={`${pythonLabPath}/${slug}?tugas=${assignment.id}`}>
+        Buka latihan Python
+      </TextLink>
+    )
+  }
+  return <TextLink to={`/student/lesson/${assignment.lesson_id}`}>Baca materi pendamping</TextLink>
 }

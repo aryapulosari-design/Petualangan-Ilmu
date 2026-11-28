@@ -31,7 +31,11 @@ test(
               if (output.type === 'chunk')
                 for (const id of Object.keys(output.modules)) {
                   assert.doesNotMatch(id, /[/\\](dummyData\.js|demoCatalog\.js|DemoContext\.jsx)$/)
-                  assert.doesNotMatch(id.replaceAll('\\', '/'), /\/src\/content\//)
+                  // Public practice examples are shipped, while quiz banks stay in demo and SQL.
+                  assert.doesNotMatch(
+                    id.replaceAll('\\', '/'),
+                    /\/src\/content\/(?!(?:pythonSmp|computerSmp)\.js$)/,
+                  )
                   assert.doesNotMatch(id.replaceAll('\\', '/'), /\/docs\/source\//)
                   if (id.replaceAll('\\', '/').endsWith('/content/cp-sd-2025.json')) {
                     assert.equal(
