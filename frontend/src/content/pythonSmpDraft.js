@@ -25,8 +25,10 @@ export const pythonLessons = pythonModules.map((module, index) => ({
     review_status: 'needs_teacher_review',
     editorial_notice: 'Draf pengayaan Fase D untuk kelas VII, menunggu tinjauan guru.',
     objectives: [module.goal],
+    source_refs: module.sources,
     blocks: [
       { type: 'text', body: module.explanation },
+      ...module.blocks,
       {
         type: 'tip',
         body: `Pendamping: beri 5 menit untuk menebak keluaran. Jalankan sendiri contohnya di editor, lalu beri waktu murid membaca kode dan menjelaskan alurnya. Pertanyaan awal: ${module.predict}`,

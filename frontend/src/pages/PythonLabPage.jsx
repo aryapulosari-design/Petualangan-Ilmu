@@ -16,6 +16,7 @@ import { useLearning } from '../context/LearningContext'
 import { Brand, Button, Notice } from '../components/ui/Primitives'
 import { pythonLabPath, pythonModules } from '../content/pythonSmp'
 import { computerSmpPath } from '../content/computerSmp'
+import SmpSources from '../components/ui/SmpSources'
 import './pythonLab.css'
 
 export default function PythonLabPage() {
@@ -188,6 +189,9 @@ function LabModule({ module, index, assignment, submission, drafts, draftKey }) 
           <section>
             <h3>Pahami konsepnya</h3>
             <p>{module.explanation}</p>
+            <a href="#materi-python" className="smp-reading-link">
+              Baca materi lengkap
+            </a>
           </section>
           <ol className="python-lab-steps">
             <li>
@@ -350,6 +354,18 @@ function LabModule({ module, index, assignment, submission, drafts, draftKey }) 
           code={code}
         />
       )}
+      <section id="materi-python" className="smp-reading" tabIndex={-1}>
+        <h3>Materi lengkap</h3>
+        <div className="computer-smp-content">
+          {module.blocks.map(({ heading, body }) => (
+            <section className="python-lab-instructions" key={heading}>
+              <h4>{heading}</h4>
+              <p>{body}</p>
+            </section>
+          ))}
+          <SmpSources sources={module.sources} />
+        </div>
+      </section>
       <footer className="python-lab-footer">
         {next && (
           <Link to={`${pythonLabPath}/${next.slug}`}>

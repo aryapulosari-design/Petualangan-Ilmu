@@ -1,6 +1,7 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, BookOpen, Monitor } from 'lucide-react'
 import { Brand, LinkButton } from '../components/ui/Primitives'
+import SmpSources from '../components/ui/SmpSources'
 import { useLearning } from '../context/LearningContext'
 import { computerModules, computerSmpPath } from '../content/computerSmp'
 import { pythonLabPath } from '../content/pythonSmp'
@@ -86,6 +87,7 @@ export default function ComputerSmpPage() {
                   <p>{module.check}</p>
                 </details>
               </section>
+              <SmpSources sources={module.sources} />
             </div>
             {session?.role === 'student' &&
               classLesson &&

@@ -248,6 +248,8 @@ test('Komputer tersedia sebagai pengayaan kelas VII dan dapat dipelajari dari ha
     document.querySelector('a[href="/komputer-smp/komputer-smp-keamanan-akun"]').click(),
   )
   assert.match(document.body.textContent, /Sebutkan tiga petunjuk/)
+  assert.match(document.body.textContent, /Jika sudah menanggapi pesan/)
+  assert.equal(document.querySelectorAll('.smp-sources a').length, 2)
   assert.equal(document.querySelector('.computer-smp-content details').open, false)
   assert.equal(document.querySelector('.account-practice'), null)
   const lessons = context.lessons.filter((lesson) => lesson.subject_id === 'komputer')
@@ -256,6 +258,13 @@ test('Komputer tersedia sebagai pengayaan kelas VII dan dapat dipelajari dari ha
   await mount('/student/lesson/komputer-smp-keamanan-akun')
   await clickText('Masuk ke demo siswa')
   assert.match(document.querySelector('h1').textContent, /Keamanan akun dan keputusan digital/)
+})
+
+test('Modul Python menampilkan pendalaman dan sumber per bab', async () => {
+  await mount('/pemrograman-smp/python-proyek-inventaris')
+  assert.ok(document.querySelector('a[href="#materi-python"]'))
+  assert.match(document.querySelector('#materi-python').textContent, /Telusuri nilai di kertas/)
+  assert.equal(document.querySelectorAll('#materi-python .smp-sources a').length, 3)
 })
 
 test('Tugas kelas VII membuka modul Python dan hanya menawarkan pengumpulan untuk tugas milik murid', async () => {

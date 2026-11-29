@@ -32,6 +32,8 @@ Materi mendukung teks, dialog komik, caption ilustrasi, mini-check, dan video op
 
 **Kelas Pemrograman SMP** adalah pengayaan Python kelas VII. Buka `/pemrograman-smp` untuk menggunakan editor dan lima modul. Koneksi dibutuhkan saat browser mengunduh mesin Python. Untuk pengumpulan kode dan refleksi, admin menerbitkan materi yang selesai ditinjau, tutor membuat kelas VII dan membagikan tugas, lalu murid masuk dengan akun kelasnya.
 
+Setiap modul SMP punya pembahasan konsep, latihan tambahan, dan tautan bacaan rujukan. Di ruang Python, pilih **Baca materi lengkap** untuk membuka pembahasan di bawah editor.
+
 Teknologi: **React, Vite, Tailwind CSS, React Router, dan Supabase**. Pengujian memakai Node.js Test Runner, Happy DOM, dan PGlite.
 
 ### Tampilan petualangan
@@ -106,8 +108,9 @@ Jalankan melalui SQL Editor sebagai pemilik database:
 4. [Migration 004 — editor soal](database/migrations/202610160004_editor_questions.sql).
 5. [Migration 005 — avatar Kiki, Momo dan Piko](database/migrations/202610180005_adventure_avatars.sql).
 6. [Migration 006 — dukungan kelas VII dan Fase D](database/migrations/202611280006_grade_7_python.sql).
-7. [Seed draf dasar](database/seed.sql), [Komputer SMP](database/seed-komputer-smp.sql) dan [Python kelas VII](database/seed-pemrograman-smp.sql).
-8. [Verifikasi skema](database/verify-setup.sql) dan [fitur platform](database/verify-platform.sql).
+7. [Migration 007 — perluasan draf materi SMP](database/migrations/202611290007_expand_smp_material.sql).
+8. [Seed draf dasar](database/seed.sql), [Komputer SMP](database/seed-komputer-smp.sql) dan [Python kelas VII](database/seed-pemrograman-smp.sql).
+9. [Verifikasi skema](database/verify-setup.sql) dan [fitur platform](database/verify-platform.sql).
 
 Jika migration sudah terpasang, periksa versinya lalu lanjutkan dengan seed yang dibutuhkan. Migration awal ditujukan untuk database baru. Paket tambahan 72 bab, draf kurikulum, dan seed buku bisa dipasang sesuai kebutuhan review.
 

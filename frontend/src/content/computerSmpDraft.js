@@ -27,13 +27,7 @@ export const computerLessons = computerModules.map((entry, index) => ({
     tutor_guide: { goal: entry.goal, demonstration: entry.task, check: entry.check },
     review_status: 'needs_teacher_review',
     editorial_notice: 'Draf pengayaan Fase D untuk kelas VII, menunggu tinjauan guru.',
-    source_refs: [
-      {
-        title: 'Panduan Informatika Fase D',
-        url: 'https://repositori.kemendikdasmen.go.id/33634/',
-        audience: 'teacher',
-      },
-    ],
+    source_refs: entry.sources,
   },
 }))
 
