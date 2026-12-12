@@ -3,8 +3,8 @@ import { ArrowLeft, ArrowRight, BookOpen, Monitor } from 'lucide-react'
 import { Brand, LinkButton } from '../components/ui/Primitives'
 import SmpSources from '../components/ui/SmpSources'
 import { useLearning } from '../context/LearningContext'
-import { computerModules, computerSmpPath } from '../content/computerSmp'
-import { pythonLabPath } from '../content/pythonSmp'
+import { computerModules } from '../content/computerSmp'
+import { computerSmpPath, pythonLabPath } from '../lib/catalog'
 import './pythonLab.css'
 
 export default function ComputerSmpPage() {

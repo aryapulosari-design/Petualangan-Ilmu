@@ -14,10 +14,9 @@ import {
   Users,
 } from 'lucide-react'
 import { useLearning } from '../context/LearningContext'
-import { avatars } from '../lib/catalog'
+import { avatars, pythonLabPath } from '../lib/catalog'
 import { Brand, Notice, XPBar } from '../components/ui/Primitives'
 import CharacterAvatar from '../components/adventure/CharacterAvatar'
-import { pythonLabPath } from '../content/pythonSmp'
 
 const studentLinks = [
   { to: '/student', end: true, label: 'Peta belajar', icon: Compass },

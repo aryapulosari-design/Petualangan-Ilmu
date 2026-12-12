@@ -305,5 +305,3 @@ export const pythonModules = [
     ],
   },
 ]
-
-export const pythonLabPath = '/pemrograman-smp'

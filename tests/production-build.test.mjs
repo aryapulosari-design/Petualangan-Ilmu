@@ -27,25 +27,31 @@ test(
         {
           name: 'verify-no-demo',
           generateBundle(_options, bundle) {
-            for (const output of Object.values(bundle))
-              if (output.type === 'chunk')
-                for (const id of Object.keys(output.modules)) {
-                  assert.doesNotMatch(id, /[/\\](dummyData\.js|demoCatalog\.js|DemoContext\.jsx)$/)
-                  // Public practice examples are shipped, while quiz banks stay in demo and SQL.
-                  assert.doesNotMatch(
-                    id.replaceAll('\\', '/'),
-                    /\/src\/content\/(?!(?:pythonSmp|computerSmp)\.js$)/,
+            const chunks = Object.values(bundle).filter((output) => output.type === 'chunk')
+            for (const page of ['ResourceLibraryPage', 'PythonLabPage', 'TutorPage', 'AdminPage']) {
+              assert.ok(
+                chunks.some((chunk) => chunk.isDynamicEntry && chunk.name === page),
+                `${page} harus dimuat saat rutenya dibuka.`,
+              )
+            }
+            for (const output of chunks)
+              for (const id of Object.keys(output.modules)) {
+                assert.doesNotMatch(id, /[/\\](dummyData\.js|demoCatalog\.js|DemoContext\.jsx)$/)
+                // Public practice examples are shipped, while quiz banks stay in demo and SQL.
+                assert.doesNotMatch(
+                  id.replaceAll('\\', '/'),
+                  /\/src\/content\/(?!(?:pythonSmp|computerSmp)\.js$)/,
+                )
+                assert.doesNotMatch(id.replaceAll('\\', '/'), /\/docs\/source\//)
+                if (id.replaceAll('\\', '/').endsWith('/content/cp-sd-2025.json')) {
+                  assert.equal(
+                    output.isDynamicEntry,
+                    true,
+                    'Rumusan CP harus dimuat melalui panel dinamis',
                   )
-                  assert.doesNotMatch(id.replaceAll('\\', '/'), /\/docs\/source\//)
-                  if (id.replaceAll('\\', '/').endsWith('/content/cp-sd-2025.json')) {
-                    assert.equal(
-                      output.isDynamicEntry,
-                      true,
-                      'Rumusan CP harus dimuat melalui panel dinamis',
-                    )
-                    cpLoadedSeparately = true
-                  }
+                  cpLoadedSeparately = true
                 }
+              }
             checked = true
           },
         },

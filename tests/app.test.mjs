@@ -9,6 +9,7 @@ import { curriculumQuestions } from '../frontend/src/content/curriculumDraft.js'
 import { textbookQuestions } from '../frontend/src/content/books/mathGrade1.js'
 import { adventureLessons, adventureQuestions } from '../frontend/src/content/adventure/index.js'
 import { completeSeedData } from '../scripts/generate-seed-materi-lengkap.mjs'
+import { waitForPage } from './wait-for-page.mjs'
 const dom = new Window({
   url: 'http://localhost:5173',
   settings: {
@@ -93,6 +94,7 @@ async function mount(route, role = null, preserveStorage = false) {
       ),
     ),
   )
+  await waitForPage()
 }
 async function clickText(text) {
   const element = [...document.querySelectorAll('button,a')].find(
@@ -100,6 +102,7 @@ async function clickText(text) {
   )
   assert.ok(element, `Kontrol tidak ditemukan: ${text}`)
   await act(async () => element.click())
+  await waitForPage()
 }
 afterEach(async () => {
   if (root) {

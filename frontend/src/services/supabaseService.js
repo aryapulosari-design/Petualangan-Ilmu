@@ -54,13 +54,18 @@ export function createSupabaseService(client) {
     state.profile = profile
     state.total_xp = profile.total_xp
     state.session = { role: profile.role, display_name: profile.display_name, user_id: user.id }
-    state.deletionRequests = await result(
-      client.from('account_deletion_requests').select('*').eq('student_id', user.id),
-    )
+    if (profile.role !== 'admin')
+      state.deletionRequests = await result(
+        client.from('account_deletion_requests').select('*').eq('student_id', user.id),
+      )
     if (profile.role === 'student') {
       const [events, attempts, classes, members, assignments, submissions] = await Promise.all([
         result(
-          client.from('xp_events').select('event_type,reference_id').eq('student_id', user.id),
+          client
+            .from('xp_events')
+            .select('reference_id')
+            .eq('student_id', user.id)
+            .eq('event_type', 'read_lesson'),
         ),
         result(
           client
@@ -76,9 +81,7 @@ export function createSupabaseService(client) {
         result(client.from('submissions').select('*').eq('student_id', user.id)),
       ])
       Object.assign(state, {
-        readLessonIds: events
-          .filter((e) => e.event_type === 'read_lesson')
-          .map((e) => e.reference_id),
+        readLessonIds: events.map((e) => e.reference_id),
         attempts: attempts.map((a) => ({ ...a, created_at: a.completed_at })),
         classes,
         memberships: members.map((m) => m.class_id),

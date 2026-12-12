@@ -14,8 +14,8 @@ import {
 } from 'lucide-react'
 import { useLearning } from '../context/LearningContext'
 import { Brand, Button, Notice } from '../components/ui/Primitives'
-import { pythonLabPath, pythonModules } from '../content/pythonSmp'
-import { computerSmpPath } from '../content/computerSmp'
+import { pythonModules } from '../content/pythonSmp'
+import { computerSmpPath, pythonLabPath } from '../lib/catalog'
 import SmpSources from '../components/ui/SmpSources'
 import './pythonLab.css'
 

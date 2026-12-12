@@ -13,7 +13,8 @@ import {
 import SubmissionFile from '../../components/ui/SubmissionFile'
 import { useLearning } from '../../context/LearningContext'
 import CharacterAvatar from '../../components/adventure/CharacterAvatar'
-import { pythonLabPath, pythonModules } from '../../content/pythonSmp'
+import { pythonModules } from '../../content/pythonSmp'
+import { pythonLabPath } from '../../lib/catalog'
 
 export default function ClassesPage() {
   const { classes, memberships, assignments, submissions, joinClass, submitAssignment, mode } =

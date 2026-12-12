@@ -1,4 +1,4 @@
-import { schoolGradeLabel, schoolGrades } from '../../lib/catalog'
+import { computerSmpPath, pythonLabPath, schoolGradeLabel, schoolGrades } from '../../lib/catalog'
 import { useState } from 'react'
 import { BookOpen, Check, ClipboardList, Plus, Users } from 'lucide-react'
 import {
@@ -18,8 +18,8 @@ import SubmissionFile from '../../components/ui/SubmissionFile'
 import MaterialRenderer from '../../components/ui/MaterialRenderer'
 import { useLessonContent } from '../../context/useLessonContent'
 import { jakartaDate } from '../../lib/learning'
-import { pythonLabPath, pythonModules } from '../../content/pythonSmp'
-import { computerModules, computerSmpPath } from '../../content/computerSmp'
+import { pythonModules } from '../../content/pythonSmp'
+import { computerModules } from '../../content/computerSmp'
 
 export default function TutorPage() {
   const demo = useLearning()

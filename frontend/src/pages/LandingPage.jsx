@@ -4,9 +4,7 @@ import { AdventureMap } from '../components/adventure/AdventureMap'
 import { Brand, LinkButton, SubjectIcon, Tag, TextLink } from '../components/ui/Primitives'
 import { useLearning } from '../context/LearningContext'
 import CharacterAvatar from '../components/adventure/CharacterAvatar'
-import { pythonLabPath } from '../content/pythonSmp'
-import { computerSmpPath } from '../content/computerSmp'
-import { isSmpSubject } from '../lib/catalog'
+import { computerSmpPath, isSmpSubject, pythonLabPath } from '../lib/catalog'
 
 export default function LandingPage() {
   const { subjects, mode } = useLearning()

@@ -12,6 +12,7 @@
     "verify:stage1": "node scripts/verify-stage1.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "test:db": "node --test --test-concurrency=1 tests/database.test.mjs tests/platform-database.test.mjs",
+    "playwright": "playwright",
     "db:seed:generate": "node scripts/generate-database-seed.mjs",
     "db:seed:complete": "node scripts/generate-seed-materi-lengkap.mjs",
     "db:seed:computer": "node scripts/generate-computer-seed.mjs",
@@ -40,6 +41,7 @@
     "@tailwindcss/vite": "latest",
     "@vitejs/plugin-react": "latest",
     "happy-dom": "^21.0.3",
+    "playwright": "1.63.0",
     "prettier": "^3.9.10",
     "tailwindcss": "latest",
     "vite": "latest"

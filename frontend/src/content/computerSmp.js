@@ -1,5 +1,3 @@
-export const computerSmpPath = '/komputer-smp'
-
 export const computerModules = [
   {
     legacySlug: 'perangkat-komputer-kelas-5',

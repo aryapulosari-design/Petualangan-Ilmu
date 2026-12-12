@@ -7,6 +7,7 @@ import { createServer } from 'vite'
 import { readConfig } from '../frontend/src/lib/config.js'
 import { createSupabaseService } from '../frontend/src/services/supabaseService.js'
 import { completeSeedData } from '../scripts/generate-seed-materi-lengkap.mjs'
+import { waitForPage } from './wait-for-page.mjs'
 
 const dom = new Window({
   url: 'http://localhost:5174',
@@ -79,6 +80,7 @@ async function mount(client, route = '/student') {
     ),
   )
   await flush()
+  await waitForPage()
 }
 function fakeClient(initial = 'student') {
   const calls = [],
@@ -337,6 +339,27 @@ test('Adapter hanya mengambil kolom profil yang dapat diubah dan memakai kontrak
     { p_attempt_id: 'attempt-1', p_answers: [{ question_id: 'q-0', selected_option: 0 }] },
   ])
   await assert.rejects(service.joinClass('SALAH1'), /Kode kelas/)
+})
+test('Snapshot siswa membatasi data XP dan admin membaca permintaan penghapusan sekali', async () => {
+  const user = { id: 'student-1' }
+  const student = fakeClient()
+  await createSupabaseService(student).loadSnapshot(user)
+  const [, readingQuery] = student.calls.find(
+    ([kind, query]) => kind === 'table' && query.table === 'xp_events',
+  )
+  assert.equal(readingQuery.columns, 'reference_id')
+  assert.deepEqual(readingQuery.filters, [
+    ['student_id', user.id],
+    ['event_type', 'read_lesson'],
+  ])
+
+  const admin = fakeClient('admin')
+  await createSupabaseService(admin).loadSnapshot(user)
+  const deletionQueries = admin.calls.filter(
+    ([kind, query]) => kind === 'table' && query.table === 'account_deletion_requests',
+  )
+  assert.equal(deletionQueries.length, 1)
+  assert.deepEqual(deletionQueries[0][1].filters, [])
 })
 test('Lampiran memvalidasi MIME/ukuran, nama privat acak, signed URL 60 detik', async () => {
   const client = fakeClient(),

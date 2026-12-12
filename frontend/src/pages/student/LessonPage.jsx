@@ -9,8 +9,9 @@ import { findTextbook } from '../../lib/textbooks'
 import CpReferencePanel from '../../components/ui/CpReferencePanel'
 import { findAdventureCourse } from '../../lib/adventureCourseCatalog'
 import { islandTheme } from '../../lib/islandThemes'
-import { pythonLabPath, pythonModules } from '../../content/pythonSmp'
-import { computerModules, computerSmpPath } from '../../content/computerSmp'
+import { pythonModules } from '../../content/pythonSmp'
+import { computerModules } from '../../content/computerSmp'
+import { computerSmpPath, pythonLabPath } from '../../lib/catalog'
 
 export default function LessonPage() {
   const { slug } = useParams()

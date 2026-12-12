@@ -1,6 +1,4 @@
-import { pythonLabPath } from '../../content/pythonSmp'
-import { computerSmpPath } from '../../content/computerSmp'
-import { schoolGradeLabel, schoolGrades } from '../../lib/catalog'
+import { computerSmpPath, pythonLabPath, schoolGradeLabel, schoolGrades } from '../../lib/catalog'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {

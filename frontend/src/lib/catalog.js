@@ -1,6 +1,8 @@
 // Metadata tampilan saja. Modul ini tidak memuat soal atau kunci jawaban.
 import { islandTheme } from './islandThemes.js'
 export const schoolGrades = [1, 2, 3, 4, 5, 6, 7]
+export const computerSmpPath = '/komputer-smp'
+export const pythonLabPath = '/pemrograman-smp'
 export const isSmpSubject = ({ slug }) => slug === 'komputer' || slug === 'pemrograman-smp'
 export const schoolGradeLabel = (grade) =>
   Number(grade) === 7 ? 'Kelas VII SMP' : `Kelas ${grade} SD`
