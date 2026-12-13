@@ -418,6 +418,7 @@ test('Materi ringan menampilkan semua scenes tanpa salinan blocks; pembahasan mi
       ),
     )
     const text = document.body.textContent
+    assert.equal(document.querySelector('.lesson-reading-text').closest('[hidden]'), null)
     for (const scene of lesson.content.scenes) {
       if (scene.type === 'dialog') assert.ok(text.includes(scene.text))
       if (scene.type === 'comic_panel') assert.ok(text.includes(scene.caption))

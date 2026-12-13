@@ -1601,7 +1601,7 @@ form > .avatar-field {
   padding-bottom: 22px;
   margin-bottom: 30px;
 }
-.material-content > p,
+.lesson-reading-text > p,
 .material-section > p {
   font-size: 19px;
   line-height: 1.95;
@@ -3129,7 +3129,7 @@ form > .avatar-field {
   .reading-article {
     padding: 26px;
   }
-  .material-content > p {
+  .lesson-reading-text > p {
     font-size: 18px;
   }
   .reading-start {
@@ -3828,7 +3828,7 @@ form > .avatar-field {
   .reading-start > svg {
     flex-shrink: 0;
   }
-  .material-content > p {
+  .lesson-reading-text > p {
     font-size: 18px;
     line-height: 1.95;
   }

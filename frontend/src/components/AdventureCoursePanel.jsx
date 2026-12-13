@@ -48,8 +48,8 @@ export default function AdventureCoursePanel({ grade, subject = '', lessons, ses
         ))}
       </div>
       <p className="small muted">
-        Draf bahan ajar; urutan bab pilihan aplikasi menunggu review guru dan penyesuaian ATP. Paket
-        sains ini belum mencakup seluruh unsur sosial IPAS.
+        Urutan bab disusun untuk aplikasi dan masih menunggu tinjauan guru. Paket sains berfokus
+        pada pembelajaran alam dalam IPAS.
       </p>
     </section>
   )

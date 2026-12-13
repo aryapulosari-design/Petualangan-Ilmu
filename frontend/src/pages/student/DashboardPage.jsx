@@ -73,6 +73,11 @@ export default function DashboardPage() {
   )
   const completed = gradeLessons.filter((lesson) => readLessonIds.includes(lesson.id)).length
   const next = gradeLessons.find((lesson) => !readLessonIds.includes(lesson.id)) || gradeLessons[0]
+  const startPath = smp
+    ? pythonLabPath
+    : next
+      ? `/student/lesson/${next.slug}`
+      : `/sumber-belajar?grade=${profile.grade}`
   return (
     <>
       <PageHeading
@@ -113,12 +118,15 @@ export default function DashboardPage() {
           <p>
             {completed
               ? `${completed} dari ${gradeLessons.length} materi kelas ${profile.grade} sudah kamu baca. Yuk, lanjutkan!`
-              : 'Mulai dari satu cerita. Tidak perlu terburu-buru.'}
+              : next
+                ? 'Mulai dari satu cerita. Tidak perlu terburu-buru.'
+                : smp
+                  ? 'Buka kelas Python untuk membaca modul dan mencoba kodenya.'
+                  : 'Materi untuk kelasmu belum diterbitkan.'}
           </p>
-          <LinkButton
-            to={smp ? pythonLabPath : next ? `/student/lesson/${next.slug}` : '/student#materi'}
-          >
-            {smp ? 'Buka kelas Python' : 'Mulai belajar'} <ArrowRight size={17} />
+          <LinkButton to={startPath}>
+            {smp ? 'Buka kelas Python' : next ? 'Mulai belajar' : 'Buka buku kelas ini'}{' '}
+            <ArrowRight size={17} />
           </LinkButton>
           {smp && (
             <LinkButton to={computerSmpPath} variant="secondary">
@@ -172,23 +180,21 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
-      <section className="map-section">
-        <div className="section-heading">
-          <div>
-            <h2>{smp ? 'Pemrograman dan literasi digital' : 'Ke mana kita hari ini?'}</h2>
-            <p className="muted">
-              {gradeSubjects.length
-                ? `${gradeSubjects.length} pulau tersedia untuk kelasmu.`
-                : 'Materi untuk kelasmu belum diterbitkan.'}
-            </p>
+      {next && (
+        <section className="map-section">
+          <div className="section-heading">
+            <div>
+              <h2>{smp ? 'Pemrograman dan literasi digital' : 'Ke mana kita hari ini?'}</h2>
+              <p className="muted">{gradeSubjects.length} pulau tersedia untuk kelasmu.</p>
+            </div>
+            <Tag color="cream">
+              <span className="status-dot" /> Semua pulau terbuka
+            </Tag>
           </div>
-          <Tag color="cream">
-            <span className="status-dot" /> Semua pulau terbuka
-          </Tag>
-        </div>
-        <AdventureMap grade={profile.grade} completed={readLessonIds} />
-      </section>
-      <section id="materi" className="lesson-section">
+          <AdventureMap grade={profile.grade} completed={readLessonIds} />
+        </section>
+      )}
+      <section id="materi" className="lesson-section" hidden={!next}>
         <div className="section-heading">
           <div>
             <p className="eyebrow">SATU BAB, SATU PENEMUAN</p>
@@ -251,7 +257,11 @@ export default function DashboardPage() {
             const done = readLessonIds.includes(lesson.id)
             return (
               <article className="lesson-card" key={lesson.id}>
-                <div className={`lesson-card-art tone-${subject.color}`}>
+                <Link
+                  className={`lesson-card-art tone-${subject.color}`}
+                  to={`/student/lesson/${lesson.slug}`}
+                  aria-label={`Baca ${lesson.title}`}
+                >
                   <SubjectIcon name={subject.icon} size={42} />
                   <span className="art-symbol">
                     {subject.slug === 'matematika'
@@ -261,7 +271,7 @@ export default function DashboardPage() {
                         : '✦'}
                   </span>
                   <span className="lesson-grade">Kelas {lesson.grade}</span>
-                </div>
+                </Link>
                 <div className="lesson-card-body">
                   <div className="row between">
                     <span className="eyebrow">{subject.name}</span>

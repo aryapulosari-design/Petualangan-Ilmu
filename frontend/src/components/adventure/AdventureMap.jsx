@@ -131,14 +131,17 @@ export function AdventureMap({ grade = 3, completed = [], compact = false, publi
       <div className="map-islands">
         {visibleSubjects.map((subject, index) => {
           const theme = islandTheme(subject.slug)
-          const done = lessons.some(
-            (l) => l.subject_id === subject.id && l.grade === grade && completed.includes(l.id),
-          )
+          const entries = lessons.filter((l) => l.subject_id === subject.id && l.grade === grade)
+          const done = entries.some((lesson) => completed.includes(lesson.id))
+          const studentPath =
+            entries.length === 1
+              ? `/student/lesson/${entries[0].slug}`
+              : `/student?subject=${subject.id}#materi`
           return (
             <Link
               key={subject.id}
               className={`island-node node-${index} island-clay-${theme.id} ${done ? 'island-done' : ''}`}
-              to={publicMode ? `/jelajah/${subject.slug}` : `/student?subject=${subject.id}#materi`}
+              to={publicMode ? `/jelajah/${subject.slug}` : studentPath}
             >
               <m.div
                 className="island-floating-art"

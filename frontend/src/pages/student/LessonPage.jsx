@@ -121,7 +121,7 @@ export default function LessonPage() {
                   {getLesson(chapter.slug) ? (
                     <Link
                       to={`/student/lesson/${chapter.slug}`}
-                      aria-current={lesson.id === chapter.id ? 'page' : undefined}
+                      aria-current={lesson.slug === chapter.slug ? 'page' : undefined}
                     >
                       Bab {chapter.order}: {chapter.title}
                     </Link>

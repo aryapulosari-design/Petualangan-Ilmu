@@ -860,17 +860,8 @@ select:focus {
 .comic-feedback p {
   margin-top: 8px;
 }
-.story-transcript-button {
-  color: #84619b;
-  background: #fcf6ff;
-  padding: 11px 17px;
-  border: 2px solid #e2d2ed;
-  border-radius: 14px;
-  margin: 8px 0 25px;
-  font-weight: 900;
-}
 .material-section p,
-.material-content > p {
+.lesson-reading-text > p {
   font-size: 18px;
   line-height: 1.9;
   max-width: 72ch;
@@ -1337,7 +1328,7 @@ select:focus {
     font-size: 20px;
   }
   .material-section p,
-  .material-content > p {
+  .lesson-reading-text > p {
     font-size: 17px;
   }
   .quiz-header {

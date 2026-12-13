@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { PlayCircle } from 'lucide-react'
 import { safeImageUrl, youtubeEmbedUrl } from '../../lib/learning'
 import { materialBlocks } from '../../lib/materialBlocks'
@@ -8,8 +8,6 @@ import CharacterAvatar from '../adventure/CharacterAvatar'
 
 export default function MaterialRenderer({ content, character: characterProp }) {
   const [loadVideo, setLoadVideo] = useState(false)
-  const [fullStory, setFullStory] = useState(false)
-  const transcriptId = useId()
   const hasStory = Array.isArray(content.scenes) && content.scenes.length > 0
   const character =
     characterProp ||
@@ -44,11 +42,6 @@ export default function MaterialRenderer({ content, character: characterProp }) 
   return (
     <div className="material-content">
       {content.editorial_notice && <Notice>{content.editorial_notice}</Notice>}
-      <ComicStoryReader
-        scenes={hasStory ? content.scenes : introduction}
-        character={character}
-        compact={!hasStory}
-      />
       {!hasStory && headings.length > 0 && (
         <nav className="panel chapter-contents" aria-label="Isi bab">
           <h2>Isi bab ini</h2>
@@ -61,18 +54,7 @@ export default function MaterialRenderer({ content, character: characterProp }) 
           </ol>
         </nav>
       )}
-      {hasStory && (
-        <button
-          type="button"
-          className="story-transcript-button"
-          aria-expanded={fullStory}
-          aria-controls={transcriptId}
-          onClick={() => setFullStory((value) => !value)}
-        >
-          {fullStory ? 'Tutup bacaan lengkap' : 'Baca seluruh cerita sekaligus'}
-        </button>
-      )}
-      <div id={transcriptId} hidden={hasStory && !fullStory}>
+      <div className="lesson-reading-text">
         {blocks.map((block, index) => {
           if (block.type === 'text' && typeof block.heading === 'string' && block.heading.trim()) {
             if (block.collapsible === true)
@@ -123,6 +105,11 @@ export default function MaterialRenderer({ content, character: characterProp }) 
           return null
         })}
       </div>
+      <ComicStoryReader
+        scenes={hasStory ? content.scenes : introduction}
+        character={character}
+        compact={!hasStory}
+      />
       {embedUrl && (
         <section className="video-section">
           <h2>Tonton dan amati</h2>

@@ -62,6 +62,13 @@ export default function ResourceLibraryPage() {
   const books = textbookCatalog.filter(
     (book) => book.grade === grade && (!subject || book.subject === subject),
   )
+  const studentReadings =
+    mode === 'supabase' && session?.role === 'student'
+      ? lessons.filter(
+          (lesson) =>
+            lesson.grade === grade && (!subject || getSubject(lesson.subject_id)?.slug === subject),
+        )
+      : []
   return (
     <div className="resource-library">
       <header className="landing-header">
@@ -98,7 +105,7 @@ export default function ResourceLibraryPage() {
             <ListOrdered />
             <div>
               <strong>{curriculumPlan.reduce((sum, p) => sum + p.units.length, 0)}</strong>
-              <span>Draf materi untuk ditinjau</span>
+              <span>Topik dalam rencana belajar</span>
             </div>
           </div>
         </div>
@@ -140,6 +147,19 @@ export default function ResourceLibraryPage() {
             </Field>
           </div>
         </section>
+        {studentReadings.length > 0 && (
+          <section className="panel" aria-label="Materi untuk dibaca">
+            <h2>Baca di sini · Kelas {grade}</h2>
+            <ul>
+              {studentReadings.map((lesson) => (
+                <li key={lesson.id}>
+                  {getSubject(lesson.subject_id)?.name} ·{' '}
+                  <Link to={`/student/lesson/${lesson.slug}`}>{lesson.title}</Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <AdventureCoursePanel grade={grade} subject={subject} lessons={lessons} session={session} />
         <section id="buku-per-bab" aria-labelledby="bahan-ajar-bab">
           <h2 id="bahan-ajar-bab">Bahan ajar berurutan per bab</h2>
@@ -159,7 +179,7 @@ export default function ResourceLibraryPage() {
               <ol>
                 {book.chapters.map((chapter) => (
                   <li key={chapter.id}>
-                    {lessons.some((l) => l.id === chapter.id) ? (
+                    {lessons.some((l) => l.slug === chapter.slug) ? (
                       <Link
                         to={
                           session?.role === 'student' ? `/student/lesson/${chapter.slug}` : '/login'
@@ -209,9 +229,9 @@ export default function ResourceLibraryPage() {
                   href={resource.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${resource.audience === 'teacher' ? 'Buka panduan' : 'Buka buku'}: ${resource.title} (tab baru)`}
+                  aria-label={`Lihat katalog SIBI untuk ${resource.title} (tab baru)`}
                 >
-                  Buka di SIBI <ArrowUpRight size={16} />
+                  Lihat katalog SIBI <ArrowUpRight size={16} />
                 </a>
               </article>
             ))}
@@ -270,9 +290,8 @@ export default function ResourceLibraryPage() {
         <section className="resource-plans" aria-labelledby="rencana-belajar">
           <h2 id="rencana-belajar">Urutan belajar yang disarankan</h2>
           <p className="muted">
-            Tiap topik memiliki draf bacaan, contoh, aktivitas dan lima soal konsep. Draf dapat
-            dicoba pada mode demo dan menunggu review guru sebelum publikasi cloud. Urutan ini
-            merupakan usulan aplikasi, bukan salinan daftar isi buku atau ATP resmi sekolah.
+            Tiap topik memiliki bacaan, contoh, aktivitas dan lima soal konsep. Pilih Baca &amp;
+            latihan untuk membuka topik yang tersedia.
           </p>
           {plans.map((plan) => {
             const scope = getGovernmentScope(plan.subject, grade)
@@ -310,7 +329,13 @@ export default function ResourceLibraryPage() {
                   {plan.units.map((unit) => (
                     <li key={unit.order}>
                       <span>{unit.title}</span>
-                      <small>Draf terisi · menunggu review guru</small>
+                      <small>
+                        {ready.some(
+                          (lesson) => lesson.slug === unit.slug && lesson.status === 'published',
+                        )
+                          ? 'Materi terbit'
+                          : 'Draf terisi · menunggu review guru'}
+                      </small>
                       {unitAlignmentNotes[unit.id] && <small>{unitAlignmentNotes[unit.id]}</small>}
                       {ready.some((l) => l.slug === unit.slug) && (
                         <Link
@@ -324,7 +349,7 @@ export default function ResourceLibraryPage() {
                     </li>
                   ))}
                 </ol>
-                {ready.length > 0 && (
+                {ready.length > 0 && !studentReadings.length && (
                   <div className="available-lessons">
                     <h4>
                       {mode === 'demo'

@@ -543,7 +543,12 @@ test('Dashboard membaca ringkasan dan halaman materi meminta isi satu bab', asyn
       ([kind, query]) => kind === 'table' && query.table === 'lessons' && query.singleRow,
     ),
   )
-  await mount(client, '/student/lesson/belajar-bersama-server')
+  const path = '/student/lesson/belajar-bersama-server'
+  assert.equal(document.querySelector('.island-node')?.getAttribute('href'), path)
+  const cover = document.querySelector('.lesson-card-art')
+  assert.equal(cover.getAttribute('href'), path)
+  await mount(client, cover.getAttribute('href'))
+  assert.equal(document.querySelector('.lesson-reading-text > p')?.textContent, 'Ayo belajar.')
   assert.ok(
     client.calls.some(
       ([kind, query]) =>
@@ -553,6 +558,16 @@ test('Dashboard membaca ringkasan dan halaman materi meminta isi satu bab', asyn
         query.filters.some(([column, value]) => column === 'id' && value === 'lesson-1'),
     ),
   )
+})
+test('Siswa tanpa materi terbit diarahkan ke buku kelasnya', async () => {
+  const client = fakeClient()
+  client.lesson.grade = 2
+  await mount(client, '/student')
+  assert.match(document.body.textContent, /Materi untuk kelasmu belum diterbitkan/)
+  assert.equal(document.querySelector('.map-section'), null)
+  assert.equal(document.getElementById('materi').hidden, true)
+  const books = document.querySelector('.welcome-banner a[href="/sumber-belajar?grade=3"]')
+  assert.match(books?.textContent || '', /Buka buku kelas ini/)
 })
 test('Halaman tutor, admin, akun, pemulihan, dan registrasi merender pada mode Supabase', async () => {
   for (const [role, route] of [
