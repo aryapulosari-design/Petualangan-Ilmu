@@ -1,5 +1,11 @@
-import { computerSmpPath, pythonLabPath, schoolGradeLabel, schoolGrades } from '../../lib/catalog'
-import { useMemo, useState } from 'react'
+import {
+  computerSmpPath,
+  isProgramLesson,
+  pythonLabPath,
+  schoolGradeLabel,
+  schoolGrades,
+} from '../../lib/catalog'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
@@ -42,29 +48,26 @@ export default function DashboardPage() {
   const [params, setParams] = useSearchParams()
   const selectedSubject = params.get('subject') || ''
   const selectedChapter = params.get('chapter') || ''
+  const smp = profile.grade >= 7
+  const gradeLessons = lessons.filter(
+    (lesson) =>
+      lesson.grade === profile.grade &&
+      isProgramLesson(lesson.grade, getSubject(lesson.subject_id)),
+  )
   const chapters = [
     ...new Set(
-      lessons
-        .filter(
-          (l) =>
-            l.grade === profile.grade && (!selectedSubject || l.subject_id === selectedSubject),
-        )
+      gradeLessons
+        .filter((l) => !selectedSubject || l.subject_id === selectedSubject)
         .map((l) => l.chapter),
     ),
   ]
   const [search, setSearch] = useState('')
-  const available = useMemo(
-    () =>
-      lessons.filter(
-        (lesson) =>
-          lesson.grade === profile.grade &&
-          (!selectedSubject || lesson.subject_id === selectedSubject) &&
-          (!selectedChapter || lesson.chapter === selectedChapter) &&
-          `${lesson.title} ${lesson.content.summary}`.toLowerCase().includes(search.toLowerCase()),
-      ),
-    [profile.grade, selectedSubject, selectedChapter, search, lessons],
+  const available = gradeLessons.filter(
+    (lesson) =>
+      (!selectedSubject || lesson.subject_id === selectedSubject) &&
+      (!selectedChapter || lesson.chapter === selectedChapter) &&
+      `${lesson.title} ${lesson.content.summary}`.toLowerCase().includes(search.toLowerCase()),
   )
-  const gradeLessons = lessons.filter((lesson) => lesson.grade === profile.grade)
   const gradeSubjects = subjects.filter((subject) =>
     gradeLessons.some((lesson) => lesson.subject_id === subject.id),
   )
@@ -113,17 +116,11 @@ export default function DashboardPage() {
               : 'Mulai dari satu cerita. Tidak perlu terburu-buru.'}
           </p>
           <LinkButton
-            to={
-              profile.grade === 7
-                ? pythonLabPath
-                : next
-                  ? `/student/lesson/${next.slug}`
-                  : '/student#materi'
-            }
+            to={smp ? pythonLabPath : next ? `/student/lesson/${next.slug}` : '/student#materi'}
           >
-            {profile.grade === 7 ? 'Buka kelas Python' : 'Mulai belajar'} <ArrowRight size={17} />
+            {smp ? 'Buka kelas Python' : 'Mulai belajar'} <ArrowRight size={17} />
           </LinkButton>
-          {profile.grade === 7 && (
+          {smp && (
             <LinkButton to={computerSmpPath} variant="secondary">
               Komputer SMP
             </LinkButton>
@@ -178,7 +175,7 @@ export default function DashboardPage() {
       <section className="map-section">
         <div className="section-heading">
           <div>
-            <h2>Ke mana kita hari ini?</h2>
+            <h2>{smp ? 'Pemrograman dan literasi digital' : 'Ke mana kita hari ini?'}</h2>
             <p className="muted">
               {gradeSubjects.length
                 ? `${gradeSubjects.length} pulau tersedia untuk kelasmu.`

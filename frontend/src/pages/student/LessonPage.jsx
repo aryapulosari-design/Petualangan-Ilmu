@@ -9,7 +9,7 @@ import { findTextbook } from '../../lib/textbooks'
 import CpReferencePanel from '../../components/ui/CpReferencePanel'
 import { findAdventureCourse } from '../../lib/adventureCourseCatalog'
 import { islandTheme } from '../../lib/islandThemes'
-import { pythonModules } from '../../content/pythonSmp'
+import { findPythonModule } from '../../content/pythonSmp'
 import { computerModules } from '../../content/computerSmp'
 import { computerSmpPath, pythonLabPath } from '../../lib/catalog'
 
@@ -39,7 +39,7 @@ export default function LessonPage() {
   const subject = getSubject(lesson.subject_id)
   const book = findTextbook(content.book_id)
   const course = findAdventureCourse(content.course_id)
-  const pythonModule = pythonModules.find((entry) => entry.slug === lesson.slug)
+  const pythonModule = findPythonModule(lesson.slug)
   const computerModule = computerModules.find((entry) => entry.slug === lesson.slug)
   const complete = readLessonIds.includes(lesson.id)
   async function finish() {

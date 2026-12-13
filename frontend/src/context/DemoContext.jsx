@@ -259,12 +259,14 @@ export function DemoProvider({ children }) {
     return classroom
   }
 
-  function createAssignment(assignment) {
+  function saveAssignment(assignment, id) {
     if (data.session?.role !== 'tutor') throw new Error('Gunakan demo tutor.')
+    const existing = id && data.assignments.find((entry) => entry.id === id)
+    if (id && !existing) throw new Error('Tugas tidak ditemukan.')
     const classroom = data.classes.find(
-      (entry) => entry.id === assignment.class_id && entry.tutor_id === 'demo-tutor',
+      (entry) => entry.id === (existing || assignment).class_id && entry.tutor_id === 'demo-tutor',
     )
-    const lesson = getLesson(assignment.lesson_id)
+    const lesson = getLesson((existing || assignment).lesson_id)
     if (!classroom || !lesson || lesson.grade !== classroom.grade)
       throw new Error('Pilih kelas dan materi dengan tingkat yang sama.')
     if (
@@ -273,17 +275,21 @@ export function DemoProvider({ children }) {
       !Number.isFinite(Date.parse(assignment.due_at))
     )
       throw new Error('Judul, instruksi, dan tenggat wajib diisi.')
+    if (Date.parse(assignment.due_at) <= Date.now())
+      throw new Error('Tenggat harus berada di masa depan.')
+    const saved = {
+      ...assignment,
+      ...existing,
+      id: id || uuid(),
+      title: assignment.title.trim(),
+      instructions: assignment.instructions.trim(),
+      due_at: assignment.due_at,
+    }
     setData((previous) => ({
       ...previous,
-      assignments: [
-        ...previous.assignments,
-        {
-          ...assignment,
-          id: uuid(),
-          title: assignment.title.trim(),
-          instructions: assignment.instructions.trim(),
-        },
-      ],
+      assignments: id
+        ? previous.assignments.map((entry) => (entry.id === id ? saved : entry))
+        : [...previous.assignments, saved],
     }))
   }
 
@@ -388,7 +394,8 @@ export function DemoProvider({ children }) {
         submitQuiz,
         joinClass,
         createClass,
-        createAssignment,
+        createAssignment: (assignment) => saveAssignment(assignment),
+        updateAssignment: (id, assignment) => saveAssignment(assignment, id),
         submitAssignment,
         gradeSubmission,
         importQuestions,

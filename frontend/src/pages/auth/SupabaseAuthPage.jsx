@@ -3,9 +3,16 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Brand, Button, Field, Notice, LinkButton } from '../../components/ui/Primitives'
 import { useLearning } from '../../context/LearningContext'
-import { avatars } from '../../lib/catalog'
 import { loginDestination } from '../../lib/loginDestination'
-import CharacterAvatar from '../../components/adventure/CharacterAvatar'
+
+const authMessages = {
+  invalid_credentials:
+    'Email atau kata sandi belum cocok. Periksa kembali atau gunakan Lupa kata sandi.',
+  email_not_confirmed: 'Konfirmasi email dulu sebelum masuk. Periksa kotak masuk dan folder spam.',
+  over_email_send_rate_limit: 'Tunggu sebentar sebelum meminta email lagi.',
+  over_request_rate_limit: 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.',
+  weak_password: 'Pilih kata sandi yang lebih kuat, misalnya frasa panjang yang mudah kamu ingat.',
+}
 
 export default function SupabaseAuthPage({ register = false }) {
   const { session, signIn, signUp } = useLearning()
@@ -13,40 +20,52 @@ export default function SupabaseAuthPage({ register = false }) {
   const { state } = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [name, setName] = useState('')
-  const [grade, setGrade] = useState(3)
-  const [avatar, setAvatar] = useState('fox')
+  const [grade, setGrade] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
+  const [checkEmail, setCheckEmail] = useState(false)
   if (session) return <Navigate to={loginDestination(session.role, state?.from)} replace />
   async function submit(event) {
     event.preventDefault()
     if (busy) return
-    setBusy(true)
     setError('')
-    setMessage('')
+    if (register && !name.trim()) {
+      setError('Isi nama panggilanmu.')
+      return
+    }
+    if (register && !schoolGrades.includes(Number(grade))) {
+      setError('Pilih kelasmu.')
+      return
+    }
+    setBusy(true)
     try {
       if (register) {
         const result = await signUp(
           email.trim(),
           password,
-          { display_name: name.trim(), grade: Number(grade), avatar },
+          { display_name: name.trim(), grade: Number(grade) },
           `${window.location.origin}/auth/callback`,
         )
         if (result.session) navigate(loginDestination('student', state?.from), { replace: true })
-        else {
-          setMessage(
-            'Periksa email untuk melanjutkan pendaftaran. Jika akun sudah ada, gunakan halaman masuk.',
-          )
-          setPassword('')
-        }
+        else setCheckEmail(true)
+        setPassword('')
+        setShowPassword(false)
       } else {
         await signIn(email.trim(), password)
         setPassword('')
       }
     } catch (err) {
-      setError(err.message)
+      if (register && ['user_already_exists', 'email_exists'].includes(err.code)) {
+        setCheckEmail(true)
+        setPassword('')
+        setShowPassword(false)
+      } else {
+        setError(
+          authMessages[err.code] || 'Belum bisa melanjutkan. Periksa koneksi, lalu coba lagi.',
+        )
+      }
     } finally {
       setBusy(false)
     }
@@ -54,98 +73,112 @@ export default function SupabaseAuthPage({ register = false }) {
   return (
     <main className="standalone auth-form">
       <Brand />
-      <h1>{register ? 'Mulai petualanganmu' : 'Selamat datang kembali'}</h1>
-      <p className="muted">
-        {register
-          ? 'Gunakan email yang didampingi orang tua atau wali.'
-          : 'Masuk untuk melanjutkan progres belajarmu.'}
-      </p>
-      <form onSubmit={submit}>
-        {register && (
-          <>
-            <Field label="Nama panggilan">
+      <h1>{checkEmail ? 'Cek emailmu' : register ? 'Daftar akun' : 'Masuk'}</h1>
+      {checkEmail ? (
+        <>
+          <Notice>
+            Periksa kotak masuk dan folder spam di <strong>{email.trim()}</strong>. Buka tautan
+            konfirmasi dari browser ini. Jika sudah punya akun, kamu bisa langsung masuk.
+          </Notice>
+          <div className="row wrap gap-sm">
+            <LinkButton to="/login" state={state}>
+              Ke halaman masuk
+            </LinkButton>
+            <Button variant="secondary" onClick={() => setCheckEmail(false)}>
+              Ubah email
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="muted">
+            {register
+              ? 'Gunakan email yang didampingi orang tua atau wali.'
+              : 'Masuk untuk melanjutkan progres belajarmu.'}
+          </p>
+          <form onSubmit={submit}>
+            {register && (
+              <>
+                <Field label="Nama panggilan">
+                  <input
+                    name="nickname"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    maxLength={24}
+                    required
+                    autoComplete="nickname"
+                  />
+                </Field>
+                <Field label="Kelas">
+                  <select
+                    name="grade"
+                    value={grade}
+                    onChange={(e) => setGrade(e.target.value)}
+                    required
+                  >
+                    <option value="" disabled>
+                      Pilih kelas
+                    </option>
+                    {schoolGrades.map((g) => (
+                      <option key={g} value={g}>
+                        {schoolGradeLabel(g)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </>
+            )}
+            <Field label="Email">
               <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={24}
+                type="email"
+                name="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
-                autoComplete="nickname"
+                autoComplete="username"
+                maxLength={254}
               />
             </Field>
-            <Field label="Kelas">
-              <select value={grade} onChange={(e) => setGrade(Number(e.target.value))}>
-                {schoolGrades.map((g) => (
-                  <option key={g} value={g}>
-                    {schoolGradeLabel(g)}
-                  </option>
-                ))}
-              </select>
+            <Field
+              label="Kata sandi"
+              hint={register ? 'Minimal 8 karakter. Kamu bisa memakai frasa panjang.' : undefined}
+            >
+              <input
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={register ? 8 : undefined}
+                spellCheck={false}
+                autoCapitalize="none"
+                autoComplete={register ? 'new-password' : 'current-password'}
+              />
             </Field>
-            <fieldset className="avatar-field">
-              <legend>Teman petualangan</legend>
-              <div className="avatar-options">
-                {avatars.map((a) => (
-                  <label key={a.id} className={avatar === a.id ? 'selected' : ''}>
-                    <input
-                      type="radio"
-                      name="avatar"
-                      checked={avatar === a.id}
-                      onChange={() => setAvatar(a.id)}
-                    />
-                    <span aria-hidden="true">
-                      {a.character ? (
-                        <CharacterAvatar
-                          character={a.character}
-                          size={60}
-                          decorative
-                          idle={false}
-                        />
-                      ) : (
-                        a.emoji
-                      )}
-                    </span>
-                    <span className="sr-only">{a.label}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          </>
-        )}
-        <Field label="Email">
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            autoComplete="email"
-            maxLength={254}
-          />
-        </Field>
-        <Field label="Kata sandi" hint="Minimal 8 karakter, sesuai ketentuan akun.">
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={8}
-            autoComplete={register ? 'new-password' : 'current-password'}
-          />
-        </Field>
-        {error && <Notice error>{error}</Notice>}
-        {message && <Notice>{message}</Notice>}
-        <Button disabled={busy} type="submit" className="full-width">
-          {busy ? 'Mohon tunggu…' : register ? 'Daftar akun' : 'Masuk'}
-        </Button>
-      </form>
-      <p className="auth-switch">
-        <Link to={register ? '/login' : '/register'} state={state}>
-          {register ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'}
-        </Link>
-      </p>
-      {!register && (
-        <p className="auth-switch">
-          <Link to="/forgot-password">Lupa kata sandi?</Link>
-        </p>
+            <label className="review-confirm">
+              <input
+                type="checkbox"
+                checked={showPassword}
+                onChange={(e) => setShowPassword(e.target.checked)}
+              />
+              Tampilkan kata sandi
+            </label>
+            {error && <Notice error>{error}</Notice>}
+            <Button disabled={busy} type="submit" className="full-width">
+              {busy ? 'Mohon tunggu…' : register ? 'Daftar akun' : 'Masuk'}
+            </Button>
+          </form>
+          <p className="auth-switch">
+            <Link to={register ? '/login' : '/register'} state={state}>
+              {register ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'}
+            </Link>
+          </p>
+          {!register && (
+            <p className="auth-switch">
+              <Link to="/forgot-password">Lupa kata sandi?</Link>
+            </p>
+          )}
+        </>
       )}
       <p className="auth-switch">
         <Link to="/">Kembali ke beranda</Link>

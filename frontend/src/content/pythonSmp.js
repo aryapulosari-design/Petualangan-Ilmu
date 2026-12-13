@@ -1,3 +1,6 @@
+export const findPythonModule = (slug) =>
+  pythonModules.find((module) => module.slug === slug?.replace(/^smp-[89]-/, ''))
+
 export const pythonModules = [
   {
     slug: 'python-kasir-sederhana',

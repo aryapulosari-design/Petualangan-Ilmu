@@ -8,14 +8,14 @@ Database memakai PostgreSQL pada Supabase. Folder ini menyimpan skema, fungsi RP
 | `seed_materi_lengkap.sql` | Paket ringan: 36 materi dan 216 soal                             |
 | `seed.sql`                | Paket seed awal alternatif                                       |
 | `seed-komputer-smp.sql`    | Komputer kelas VII Fase D, tiga modul dan 15 soal draf          |
-| `seed-pemrograman-smp.sql` | Pengayaan Python kelas VII Fase D, lima modul dan 25 soal draf   |
+| `seed-pemrograman-smp.sql` | Python kelas VII–IX Fase D, lima modul dan 25 soal draf per tingkat |
 | `books/`                  | Paket bahan ajar per buku                                        |
 | `curriculum-draft.sql`    | Paket materi draf tambahan                                       |
 | `paket-72-bab.sql`        | Paket tambahan 72 bab                                            |
 | `verify-setup.sql`        | Pemeriksaan skema, RLS, dan hak akses                            |
 | `verify-platform.sql`     | Pemeriksaan fitur platform                                       |
 
-Untuk proyek Supabase baru, buka **SQL Editor** di proyek yang ditujukan untuk Petualangan Ilmu, lalu jalankan migration 001–006 sesuai urutan. Pasang `seed.sql`, `seed-komputer-smp.sql`, dan `seed-pemrograman-smp.sql` untuk mengisi draf. Jalankan kedua file verifikasi, lalu gunakan Studio Materi untuk meninjau dan menerbitkan bab yang siap diajarkan. Paket `seed_materi_lengkap.sql` langsung menerbitkan materi dan dipakai pada database uji sampai review selesai. Pada database yang sudah berisi data, periksa migration dan paket yang telah terpasang. Lihat [panduan operasional](../docs/OPERASIONAL.md).
+Untuk proyek Supabase baru, buka **SQL Editor** di proyek yang ditujukan untuk Petualangan Ilmu, lalu jalankan migration 001–008 sesuai urutan. Pasang `seed.sql` dan paket draf yang dibutuhkan. Jalankan kedua file verifikasi, lalu gunakan Studio Materi untuk meninjau dan menerbitkan bab yang siap diajarkan. Paket `seed_materi_lengkap.sql` langsung menerbitkan materi dan dipakai pada database uji sampai review selesai. Pada database yang sudah berisi data, periksa migration dan paket yang telah terpasang. Lihat [panduan operasional](../docs/OPERASIONAL.md).
 
 ## Melihat data di Supabase
 

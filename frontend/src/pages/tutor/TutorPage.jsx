@@ -1,4 +1,10 @@
-import { computerSmpPath, pythonLabPath, schoolGradeLabel, schoolGrades } from '../../lib/catalog'
+import {
+  computerSmpPath,
+  isProgramLesson,
+  pythonLabPath,
+  schoolGradeLabel,
+  schoolGrades,
+} from '../../lib/catalog'
 import { useState } from 'react'
 import { BookOpen, Check, ClipboardList, Plus, Users } from 'lucide-react'
 import {
@@ -18,7 +24,7 @@ import SubmissionFile from '../../components/ui/SubmissionFile'
 import MaterialRenderer from '../../components/ui/MaterialRenderer'
 import { useLessonContent } from '../../context/useLessonContent'
 import { jakartaDate } from '../../lib/learning'
-import { pythonModules } from '../../content/pythonSmp'
+import { findPythonModule } from '../../content/pythonSmp'
 import { computerModules } from '../../content/computerSmp'
 
 export default function TutorPage() {
@@ -29,6 +35,7 @@ export default function TutorPage() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState(null)
   const [assignmentClass, setAssignmentClass] = useState(demo.classes[0]?.id || '')
   const currentClass = demo.classes.find((item) => item.id === assignmentClass)
   const [title, setTitle] = useState('')
@@ -51,11 +58,33 @@ export default function TutorPage() {
   }
   const filteredLessons = lessons.filter(
     (lesson) =>
-      lesson.grade === currentClass?.grade && (mode === 'demo' || lesson.status === 'published'),
+      lesson.grade === currentClass?.grade &&
+      (mode === 'demo' || lesson.status === 'published') &&
+      (editing
+        ? lesson.id === lessonId
+        : isProgramLesson(lesson.grade, demo.getSubject(lesson.subject_id))),
   )
   const selectedLesson =
-    filteredLessons.find((lesson) => lesson.id === lessonId) || filteredLessons[0]
+    filteredLessons.find((lesson) => lesson.id === lessonId) || (!editing && filteredLessons[0])
   const previewLesson = selectedLesson?.id === previewId ? selectedLesson : null
+
+  function edit(assignment) {
+    setEditing(assignment.id)
+    setAssignmentClass(assignment.class_id)
+    setLessonId(assignment.lesson_id)
+    setTitle(assignment.title)
+    setInstructions(assignment.instructions)
+    setDue(jakartaDate(new Date(assignment.due_at)))
+    setPreviewId('')
+    document.getElementById('judul-tugas')?.focus()
+  }
+
+  function resetAssignment() {
+    setEditing(null)
+    setTitle('')
+    setInstructions('')
+    setDue(jakartaDate(new Date(Date.now() + 7 * 86_400_000)))
+  }
   return (
     <>
       <PageHeading eyebrow="RUANG KAKAK TUTOR" title="Temani setiap langkah kecil.">
@@ -149,7 +178,7 @@ export default function TutorPage() {
               <article key={classroom.id}>
                 <div className="row between">
                   <h3>{classroom.name}</h3>
-                  <Tag>Kelas {classroom.grade}</Tag>
+                  <Tag>{schoolGradeLabel(classroom.grade)}</Tag>
                 </div>
                 <p className="small muted">
                   {demo.students
@@ -170,22 +199,23 @@ export default function TutorPage() {
         <div className="section-heading">
           <div>
             <p className="eyebrow">TANTANGAN YANG BERMAKNA</p>
-            <h2>Buat tugas kecil</h2>
+            <h2>{editing ? 'Ubah tugas' : 'Buat tugas kecil'}</h2>
           </div>
         </div>
         <form
           onSubmit={(event) => {
             event.preventDefault()
             action(async () => {
-              await demo.createAssignment({
-                class_id: assignmentClass,
-                title,
-                instructions,
-                lesson_id: selectedLesson?.id,
-                due_at: `${due}T16:59:59.000Z`,
-              })
-              setTitle('')
-              setInstructions('')
+              const details = { title, instructions, due_at: `${due}T16:59:59.000Z` }
+              if (editing) await demo.updateAssignment(editing, details)
+              else
+                await demo.createAssignment({
+                  ...details,
+                  class_id: assignmentClass,
+                  lesson_id: selectedLesson.id,
+                })
+              resetAssignment()
+              if (editing) return 'Perubahan tugas tersimpan.'
               return mode === 'demo'
                 ? 'Tugas demo tersimpan dan tersedia bagi siswa yang bergabung.'
                 : 'Tugas tersimpan dan tersedia bagi anggota kelas.'
@@ -195,6 +225,7 @@ export default function TutorPage() {
           <div className="form-grid">
             <Field label="Untuk kelas">
               <select
+                disabled={Boolean(editing)}
                 value={assignmentClass}
                 onChange={(event) => {
                   setAssignmentClass(event.target.value)
@@ -211,6 +242,7 @@ export default function TutorPage() {
             </Field>
             <Field label="Materi pendamping">
               <select
+                disabled={Boolean(editing)}
                 value={selectedLesson?.id || ''}
                 onChange={(event) => setLessonId(event.target.value)}
                 required
@@ -236,6 +268,7 @@ export default function TutorPage() {
           <div className="form-grid">
             <Field label="Judul tugas">
               <input
+                id="judul-tugas"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 maxLength={120}
@@ -263,10 +296,27 @@ export default function TutorPage() {
               placeholder="Apa yang perlu anak amati, lakukan, dan ceritakan?"
             />
           </Field>
-          <Button type="submit" disabled={busy || !selectedLesson}>
-            <Plus size={17} />
-            {mode === 'demo' ? 'Simpan tugas demo' : 'Simpan tugas'}
-          </Button>
+          {editing && !selectedLesson && (
+            <Notice>
+              Minta admin menerbitkan kembali materi pendamping untuk mengubah tugas ini.
+            </Notice>
+          )}
+          <div className="row wrap gap-sm">
+            <Button type="submit" disabled={busy || !selectedLesson}>
+              {editing ? (
+                'Simpan perubahan tugas'
+              ) : (
+                <>
+                  <Plus size={17} /> {mode === 'demo' ? 'Simpan tugas demo' : 'Simpan tugas'}
+                </>
+              )}
+            </Button>
+            {editing && (
+              <Button type="button" variant="secondary" disabled={busy} onClick={resetAssignment}>
+                Batal
+              </Button>
+            )}
+          </div>
         </form>
         {previewLesson && <TeachingPreview lesson={previewLesson} key={previewLesson.id} />}
       </section>
@@ -350,7 +400,17 @@ export default function TutorPage() {
                   </details>
                 )}
               </div>
-              <span className="small muted">{formatDate(assignment.due_at)}</span>
+              <div>
+                <span className="small muted">{formatDate(assignment.due_at)}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => edit(assignment)}
+                >
+                  Ubah tugas
+                </Button>
+              </div>
             </div>
           )
         })}
@@ -362,7 +422,7 @@ export default function TutorPage() {
 
 function TeachingPreview({ lesson }) {
   const { getSubject } = useLearning()
-  const pythonModule = pythonModules.find((entry) => entry.slug === lesson.slug)
+  const pythonModule = findPythonModule(lesson.slug)
   const computerModule = computerModules.find((entry) => entry.slug === lesson.slug)
   const { content, loading, error, retryContent } = useLessonContent(lesson)
   if (loading) return <p role="status">Memuat materi untuk ditampilkan…</p>

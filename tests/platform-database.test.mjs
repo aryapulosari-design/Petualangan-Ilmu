@@ -33,6 +33,8 @@ test(
       '202610160004_editor_questions.sql',
       '202610180005_adventure_avatars.sql',
       '202611280006_grade_7_python.sql',
+      '202611290007_expand_smp_material.sql',
+      '202612130008_python_smp_dan_pengelolaan_kelas.sql',
     ]) {
       try {
         await db.exec(
@@ -590,7 +592,7 @@ test(
           /lessons_grade_phase_check/,
         )
         await assert.rejects(
-          rpc(tutor, 'create_class($1,$2)', ['Kelas di luar pilot', 8]),
+          rpc(tutor, 'create_class($1,$2)', ['Kelas di luar jenjang', 10]),
           /tingkat/,
         )
         const room = await rpc(tutor, 'create_class($1,$2)', ['Kelas Python VII', 7])
@@ -631,5 +633,60 @@ test(
         )
       },
     )
+    await t.test('Python SMP, revisi tugas aktif, dan pindah tutor menjaga kiriman', async () => {
+      const seed = await readFile(
+        new URL('../database/seed-pemrograman-smp.sql', import.meta.url),
+        'utf8',
+      )
+      await db.exec(seed)
+      await db.exec(seed)
+      const sizes =
+        await db.query(`select l.grade,l.phase,count(distinct l.id)::int lessons,count(q.id)::int questions
+        from public.lessons l join public.questions q on q.lesson_id=l.id
+        where l.subject_id=(select id from public.subjects where slug='pemrograman-smp') group by l.grade,l.phase order by l.grade`)
+      assert.deepEqual(sizes.rows, [
+        { grade: 7, phase: 'D', lessons: 5, questions: 25 },
+        { grade: 8, phase: 'D', lessons: 5, questions: 25 },
+        { grade: 9, phase: 'D', lessons: 5, questions: 25 },
+      ])
+      const owner = await account('tutor')
+      const pupil = await account('student', 9)
+      const topic = seedId('smp-9-python-status-stok')
+      const room = await rpc(owner, 'create_class($1,$2)', ['Python IX', 9])
+      assert.equal((await rpc(pupil, 'join_class($1)', [room.join_code])).ok, true)
+      await rpc(admin, 'publish_lesson($1,true,true)', [topic])
+      const deadline = new Date(Date.now() + 3600000).toISOString()
+      const work = await rpc(owner, 'create_assignment($1,$2,$3,$4,$5)', [
+        room.id,
+        topic,
+        'Tugas batas',
+        'Uji nilai 74.',
+        deadline,
+      ])
+      const sent = await rpc(pupil, 'submit_assignment($1,$2)', [work.id, 'print("Ulang")'])
+      const edits = [
+        work.id,
+        'Uji batas kelulusan',
+        'Sertakan uji 74 sampai 76.',
+        new Date(Date.now() + 7200000).toISOString(),
+      ]
+      await assert.rejects(rpc(otherTutor, 'update_assignment($1,$2,$3,$4)', edits), /tutor ini/)
+      await rpc(owner, 'update_assignment($1,$2,$3,$4)', edits)
+      await assert.rejects(rpc(admin, 'publish_lesson($1,false,false)', [topic]), /tugas aktif/)
+      await assert.rejects(rpc(admin, 'revoke_tutor($1)', [owner]), /Pindahkan kelas/)
+      await assert.rejects(rpc(owner, 'transfer_class($1,$2)', [room.id, otherTutor]), /admin/)
+      await rpc(admin, 'transfer_class($1,$2)', [room.id, otherTutor])
+      await rpc(admin, 'revoke_tutor($1)', [owner])
+      await assert.rejects(rpc(owner, 'update_assignment($1,$2,$3,$4)', edits), /Akses tutor/)
+      await rpc(otherTutor, 'grade_submission($1,$2,$3)', [sent.id, 90, 'Uji batas sudah tepat.'])
+      const visible = await as(pupil, () =>
+        db.query(
+          `select a.title,s.score
+        from public.assignments a join public.submissions s on s.assignment_id=a.id where a.id=$1`,
+          [work.id],
+        ),
+      )
+      assert.deepEqual(visible.rows, [{ title: edits[1], score: 90 }])
+    })
   },
 )

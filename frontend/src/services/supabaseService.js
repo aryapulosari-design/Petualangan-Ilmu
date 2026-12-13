@@ -3,7 +3,10 @@ import { decorateSubject } from '../lib/catalog.js'
 export function createSupabaseService(client) {
   async function result(request) {
     const { data, error } = await request
-    if (error) throw new Error(error.message || 'Layanan belum dapat dihubungi. Coba lagi.')
+    if (error)
+      throw Object.assign(new Error(error.message || 'Layanan belum dapat dihubungi. Coba lagi.'), {
+        code: error.code,
+      })
     return data
   }
   const rpc = (name, params) => result(client.rpc(name, params))
@@ -113,11 +116,12 @@ export function createSupabaseService(client) {
         students: rosters.flat(),
       })
     } else if (profile.role === 'admin') {
-      const [countResponse, auditLog, deletionRequests, profiles] = await Promise.all([
+      const [countResponse, auditLog, deletionRequests, profiles, classes] = await Promise.all([
         client.from('questions').select('id', { count: 'exact', head: true }),
         rpc('get_audit_log'),
         result(client.from('account_deletion_requests').select('*').order('requested_at')),
         result(client.from('profiles').select('id,display_name,grade,role').order('display_name')),
+        result(client.from('classes').select('id,name,grade,tutor_id').order('name')),
       ])
       if (countResponse.error) throw new Error(countResponse.error.message)
       Object.assign(state, {
@@ -125,6 +129,7 @@ export function createSupabaseService(client) {
         auditLog,
         deletionRequests,
         students: profiles,
+        classes,
       })
     }
     return state
@@ -175,6 +180,13 @@ export function createSupabaseService(client) {
         p_instructions: a.instructions,
         p_due_at: a.due_at,
       }),
+    updateAssignment: (id, a) =>
+      rpc('update_assignment', {
+        p_id: id,
+        p_title: a.title,
+        p_instructions: a.instructions,
+        p_due_at: a.due_at,
+      }),
     submitAssignment: (id, answer, filePath = null) =>
       rpc('submit_assignment', { p_assignment_id: id, p_answer: answer, p_file_path: filePath }),
     gradeSubmission: (id, score, feedback) =>
@@ -192,6 +204,9 @@ export function createSupabaseService(client) {
     publishLesson: (id, publish, confirmed) =>
       rpc('publish_lesson', { p_lesson_id: id, p_publish: publish, p_review_confirmed: confirmed }),
     promoteTutor: (id) => rpc('promote_tutor', { p_user_id: id }),
+    transferClass: (classId, tutorId) =>
+      rpc('transfer_class', { p_class_id: classId, p_tutor_id: tutorId }),
+    revokeTutor: (id) => rpc('revoke_tutor', { p_user_id: id }),
     saveSubject: (s) =>
       rpc('save_subject', {
         p_name: s.name,

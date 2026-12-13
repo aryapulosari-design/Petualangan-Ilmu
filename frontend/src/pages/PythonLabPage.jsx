@@ -14,8 +14,8 @@ import {
 } from 'lucide-react'
 import { useLearning } from '../context/LearningContext'
 import { Brand, Button, Notice } from '../components/ui/Primitives'
-import { pythonModules } from '../content/pythonSmp'
-import { computerSmpPath, pythonLabPath } from '../lib/catalog'
+import { findPythonModule, pythonModules } from '../content/pythonSmp'
+import { pythonLabPath } from '../lib/catalog'
 import SmpSources from '../components/ui/SmpSources'
 import './pythonLab.css'
 
@@ -34,13 +34,13 @@ export default function PythonLabPage() {
           (entry) =>
             entry.id === search.get('tugas') &&
             memberships.includes(entry.class_id) &&
-            getLesson(entry.lesson_id)?.slug === selected.slug,
+            findPythonModule(getLesson(entry.lesson_id)?.slug) === selected,
         )
       : null
   const submission =
     assignment && submissions.find((entry) => entry.assignment_id === assignment.id)
   const index = pythonModules.indexOf(selected)
-  const draftKey = `${selected.slug}:${session?.user_id || session?.role || 'guest'}:${assignment?.id || ''}`
+  const draftKey = `petualangan-ilmu:python:${selected.slug}:${session?.user_id || session?.role || 'guest'}:${assignment?.id || ''}`
   return (
     <div className="python-lab">
       <a className="skip-link" href="#isi-lab">
@@ -52,15 +52,12 @@ export default function PythonLabPage() {
           <Link to={session ? `/${session.role}` : '/'} className="python-lab-back">
             <ArrowLeft size={16} /> {session ? 'Ruang belajar' : 'Beranda'}
           </Link>
-          <Link to={computerSmpPath} className="python-lab-back">
-            Komputer SMP <ArrowRight size={16} />
-          </Link>
         </div>
       </header>
       <main id="isi-lab" className="python-lab-main">
         <header className="python-lab-hero">
           <p>
-            <Code2 size={17} /> Kelas VII SMP <span aria-hidden="true">/</span> Pengayaan Fase D
+            <Code2 size={17} /> Kelas VII–IX SMP <span aria-hidden="true">/</span> Fase D
           </p>
           <h1>Kelas Pemrograman SMP</h1>
           <p>
@@ -103,11 +100,18 @@ export default function PythonLabPage() {
 }
 
 function LabModule({ module, index, assignment, submission, drafts, draftKey }) {
-  const [active, setActive] = useState(assignment ? 'challenge' : 'example')
+  const [draft] = useState(() => {
+    try {
+      return drafts[draftKey] || JSON.parse(window.sessionStorage.getItem(draftKey))
+    } catch {
+      return drafts[draftKey]
+    }
+  })
+  const [active, setActive] = useState(assignment || draft ? 'challenge' : 'example')
   const [example, setExample] = useState(module.example)
   const [exampleInput, setExampleInput] = useState(module.exampleInput)
-  const [code, setCode] = useState(drafts[draftKey]?.code ?? module.starter)
-  const [input, setInput] = useState(drafts[draftKey]?.input ?? module.cases[0].input)
+  const [code, setCode] = useState(draft?.code ?? module.starter)
+  const [input, setInput] = useState(draft?.input ?? module.cases[0].input)
   const [job, setJob] = useState(null)
   const [results, setResults] = useState(null)
   const [status, setStatus] = useState('')
@@ -142,6 +146,11 @@ function LabModule({ module, index, assignment, submission, drafts, draftKey }) 
       return
     }
     drafts[draftKey] = { code, input, [field]: value }
+    try {
+      window.sessionStorage.setItem(draftKey, JSON.stringify(drafts[draftKey]))
+    } catch {
+      // Draf dalam memori tetap tersedia selama halaman terbuka.
+    }
     if (field === 'code') setCode(value)
     else setInput(value)
   }
@@ -373,7 +382,7 @@ function LabModule({ module, index, assignment, submission, drafts, draftKey }) 
           </Link>
         )}
         <p>
-          Pengayaan pemrograman teks untuk kelas VII, mengacu pada{' '}
+          Pengayaan pemrograman teks untuk SMP, mengacu pada{' '}
           <a href="https://repositori.kemendikdasmen.go.id/33634/">Panduan Informatika Fase D</a>.
         </p>
       </footer>

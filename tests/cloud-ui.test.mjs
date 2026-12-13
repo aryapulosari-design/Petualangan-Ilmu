@@ -405,6 +405,51 @@ test('Auth nyata tidak menyediakan pilihan peran demo dan login memakai layanan'
     false,
   )
 })
+test('Daftar memakai empat isian dan menunggu konfirmasi email', async () => {
+  const client = fakeClient(null)
+  await mount(client, '/register')
+  const form = document.querySelector('form')
+  assert.deepEqual(
+    [...form.querySelectorAll('input:not([type=checkbox]),select')].map((field) => field.name),
+    ['nickname', 'grade', 'email', 'password'],
+  )
+  const setValue = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value').set
+  await act(async () => {
+    for (const [name, value] of Object.entries({
+      nickname: ' Nara ',
+      email: 'wali@example.test',
+      password: 'rahasia-uji',
+    })) {
+      const field = form.elements.namedItem(name)
+      setValue.call(field, value)
+      field.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    }
+    const grade = form.elements.namedItem('grade')
+    grade.value = '8'
+    grade.dispatchEvent(new dom.Event('change', { bubbles: true }))
+  })
+  await act(async () => form.querySelector('input[type=checkbox]').click())
+  assert.equal(form.elements.namedItem('password').type, 'text')
+  await act(async () =>
+    form.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true })),
+  )
+  assert.deepEqual(client.calls.find((call) => call[0] === 'signup')[1], {
+    email: 'wali@example.test',
+    password: 'rahasia-uji',
+    options: {
+      data: { display_name: 'Nara', grade: 8 },
+      emailRedirectTo: 'http://localhost:5174/auth/callback',
+    },
+  })
+  assert.equal(document.querySelector('h1').textContent, 'Cek emailmu')
+  assert.equal(context.session, null)
+  const change = [...document.querySelectorAll('button')].find(
+    (button) => button.textContent === 'Ubah email',
+  )
+  await act(async () => change.click())
+  assert.equal(document.querySelector('input[name=email]').value, 'wali@example.test')
+  assert.equal(document.querySelector('input[name=password]').value, '')
+})
 test('Pembaruan token mempertahankan jawaban kuis; submit mengirim seluruh opsi ke RPC', async () => {
   const client = fakeClient()
   await mount(client, '/student/quiz/lesson-1')

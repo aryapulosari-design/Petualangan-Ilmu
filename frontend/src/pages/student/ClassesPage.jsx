@@ -13,8 +13,8 @@ import {
 import SubmissionFile from '../../components/ui/SubmissionFile'
 import { useLearning } from '../../context/LearningContext'
 import CharacterAvatar from '../../components/adventure/CharacterAvatar'
-import { pythonModules } from '../../content/pythonSmp'
-import { pythonLabPath } from '../../lib/catalog'
+import { findPythonModule } from '../../content/pythonSmp'
+import { pythonLabPath, schoolGradeLabel } from '../../lib/catalog'
 
 export default function ClassesPage() {
   const { classes, memberships, assignments, submissions, joinClass, submitAssignment, mode } =
@@ -127,7 +127,7 @@ export default function ClassesPage() {
         <section className="class-section" key={classroom.id}>
           <div className="section-heading">
             <div>
-              <Tag color="mint">Kelas {classroom.grade}</Tag>
+              <Tag color="mint">{schoolGradeLabel(classroom.grade)}</Tag>
               <h2>{classroom.name}</h2>
               <p className="muted">
                 {mode === 'demo' ? 'Didampingi Kak Dita · Kode' : 'Kode kelas'}{' '}
@@ -173,9 +173,7 @@ function AssignmentCard({ assignment, submission, onSubmit }) {
   const [message, setMessage] = useState('')
   const graded = submission?.score !== null && submission?.score !== undefined
   const overdue = new Date(assignment.due_at).getTime() < Date.now()
-  const isPython = pythonModules.some(
-    (entry) => entry.slug === getLesson(assignment.lesson_id)?.slug,
-  )
+  const isPython = Boolean(findPythonModule(getLesson(assignment.lesson_id)?.slug))
   return (
     <article id={`tugas-${assignment.id}`} className="assignment-card panel">
       <div className="row between wrap gap-sm">
@@ -286,10 +284,10 @@ function AssignmentCard({ assignment, submission, onSubmit }) {
 
 function AssignmentLessonLink({ assignment }) {
   const { getLesson } = useLearning()
-  const slug = getLesson(assignment.lesson_id)?.slug
-  if (pythonModules.some((entry) => entry.slug === slug)) {
+  const module = findPythonModule(getLesson(assignment.lesson_id)?.slug)
+  if (module) {
     return (
-      <TextLink to={`${pythonLabPath}/${slug}?tugas=${assignment.id}`}>
+      <TextLink to={`${pythonLabPath}/${module.slug}?tugas=${assignment.id}`}>
         Buka latihan Python
       </TextLink>
     )

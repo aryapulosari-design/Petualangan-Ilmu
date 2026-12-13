@@ -4,7 +4,7 @@ Dokumen ini adalah prosedur yang harus dijalankan pemilik proyek. Penyediaan pro
 
 ## Pemasangan dan akses pertama
 
-1. Di proyek Supabase baru khusus Petualangan Ilmu, jalankan migration 001–006 sesuai urutan nama. Isi `seed.sql`, `seed-komputer-smp.sql`, dan `seed-pemrograman-smp.sql` untuk memasang materi sebagai draf. Jalankan `verify-setup.sql` dan `verify-platform.sql`. Di database yang sudah berisi data, periksa skema dan versi migration sebelum memasang langkah yang masih kurang.
+1. Di proyek Supabase baru khusus Petualangan Ilmu, jalankan migration 001–008 sesuai urutan nama. Isi `seed.sql`, `seed-komputer-smp.sql`, dan `seed-pemrograman-smp.sql` untuk memasang materi sebagai draf. Jalankan `verify-setup.sql` dan `verify-platform.sql`. Di database yang sudah berisi data, periksa skema dan versi migration sebelum memasang langkah yang masih kurang.
 2. Aktifkan Email/Password dan konfirmasi email. Atur Site URL serta Redirect URLs `/auth/callback` dan `/reset-password` untuk origin lokal dan domain rilis. Aplikasi memakai PKCE; tautan email perlu dibuka pada browser/origin yang menyimpan verifier. Jika perangkat berbeda, kembali ke browser awal atau minta tautan baru.
 3. Siapkan SMTP untuk email produksi, aturan kata sandi, dan batas permintaan Auth. Uji email konfirmasi dan pemulihan benar-benar sampai. Rujukan: [password Auth](https://supabase.com/docs/guides/auth/passwords), [redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls), [rate limits](https://supabase.com/docs/guides/auth/rate-limits).
 4. Daftarkan akun pemilik melalui UI. Pemilik database mengangkat **akun miliknya yang sudah diverifikasi** melalui SQL Editor, menggunakan UUID Auth yang benar:
@@ -31,6 +31,8 @@ Tutor membuat materi dan soal draf. Admin memeriksa seluruh soal melalui studio,
 Video hanya dimuat setelah siswa menekan tombol. Tinjau video nyata dan tautannya sebelum publikasi. Signed URL berkas berlaku 60 detik, tetapi pengguna berwenang dapat menyimpan salinan file yang sudah diunduh.
 
 Publikasi mencatat konfirmasi admin, waktu, dan identitas akun peninjau pada metadata materi. Catatan tersebut merupakan pernyataan admin; bukti review guru tetap perlu disimpan dalam catatan editorial. Penyuntingan atau penarikan publikasi mengembalikan status review menjadi perlu ditinjau.
+
+Jika materi masih dipakai dalam tugas aktif, Studio menahan penyuntingan dan penarikan publikasi sampai tenggat. Tutor bisa mengubah judul, instruksi, dan tenggat melalui **Progres per tugas → Ubah tugas**. Admin bisa memindahkan kelas beserta anggota, tugas, dan kiriman ke tutor lain. Setelah semua kelas dipindahkan, **Cabut peran tutor** mengembalikan akun lama menjadi siswa.
 
 ## Pengujian cloud dan konkurensi
 
@@ -89,7 +91,7 @@ Jika terjadi akses tidak sah: batasi akses/deployment terdampak, simpan bukti mi
 
 ## Gerbang rilis
 
-- [ ] Keempat migration, seed, dan verifikasi berhasil pada proyek uji dan target rilis.
+- [ ] Migration 001–008, seed yang diperlukan, dan verifikasi berhasil pada proyek uji dan target rilis.
 - [ ] Auth/email/role, dua siswa/dua tutor/admin, Storage dan konkurensi diuji lewat Data API nyata.
 - [ ] Materi/soal/media ditinjau guru, dan catatan review tersedia.
 - [ ] Tampilan 375 px, 412 px, desktop, keyboard/fokus, Android, video, dan koneksi lambat diperiksa.

@@ -18,7 +18,7 @@ const [subject, lessons, questions, filename, header, command] = python
       pythonLessons,
       pythonQuestions,
       'seed-pemrograman-smp.sql',
-      'Pemrograman SMP, kelas VII Fase D: 5 materi dan 25 soal draf.',
+      'Pemrograman SMP, kelas VII–IX Fase D: 5 materi dan 25 soal draf per tingkat.',
       'db:seed:python',
     ]
   : [

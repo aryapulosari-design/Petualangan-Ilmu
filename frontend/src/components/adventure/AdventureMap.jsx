@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Flag, Sparkles } from 'lucide-react'
 import { m } from 'framer-motion'
 import { useLearning } from '../../context/LearningContext'
-import { isSmpSubject } from '../../lib/catalog'
+import { isProgramLesson, isSmpSubject } from '../../lib/catalog'
 import { SubjectIcon } from '../ui/Primitives'
 import CharacterAvatar from './CharacterAvatar'
 import FloatingDecorations from '../ui/FloatingDecorations'
@@ -98,8 +98,10 @@ export function AdventureMap({ grade = 3, completed = [], compact = false, publi
   const { enabled } = useAdventureMotion()
   const visibleSubjects = publicMode
     ? subjects.filter((subject) => !isSmpSubject(subject))
-    : subjects.filter((subject) =>
-        lessons.some((lesson) => lesson.subject_id === subject.id && lesson.grade === grade),
+    : subjects.filter(
+        (subject) =>
+          isProgramLesson(grade, subject) &&
+          lessons.some((lesson) => lesson.subject_id === subject.id && lesson.grade === grade),
       )
   return (
     <div className={`adventure-map ${compact ? 'map-compact' : ''}`}>

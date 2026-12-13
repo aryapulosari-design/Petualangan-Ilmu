@@ -299,6 +299,60 @@ test('Tugas kelas VII membuka modul Python dan hanya menawarkan pengumpulan untu
   assert.equal(document.querySelector('#python-refleksi'), null)
 })
 
+test('Tutor mengubah tugas SMP dan siswa melanjutkan draf kode setelah halaman dimuat ulang', async () => {
+  await mount('/tutor', 'tutor')
+  let classroom
+  await act(async () => {
+    classroom = context.createClass('Les IX', 9)
+  })
+  await act(async () => {
+    context.createAssignment({
+      class_id: classroom.id,
+      lesson_id: 'smp-9-python-status-stok',
+      title: 'Latihan batas',
+      instructions: 'Coba satu masukan.',
+      due_at: new Date(Date.now() + 86_400_000).toISOString(),
+    })
+  })
+  const assignment = context.assignments.find((entry) => entry.title === 'Latihan batas')
+  const edit = [...document.querySelectorAll('.assignment-summary')]
+    .find((entry) => entry.textContent.includes('Latihan batas'))
+    .querySelector('button')
+  await act(async () => edit.click())
+  assert.equal(document.querySelector('#judul-tugas').value, 'Latihan batas')
+  await act(async () => {
+    const instructions = document.querySelector('.assignment-creator textarea')
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(
+      instructions,
+      'Uji stok 2 dan 3.',
+    )
+    instructions.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await clickText('Simpan perubahan tugas')
+  assert.match(document.body.textContent, /Perubahan tugas tersimpan/)
+  assert.equal(
+    context.assignments.find((entry) => entry.id === assignment.id).lesson_id,
+    assignment.lesson_id,
+  )
+
+  await mount('/student/classes', 'student', true)
+  await act(async () => context.updateProfile({ grade: 9 }))
+  await act(async () => context.joinClass(classroom.join_code))
+  await clickText('Buka latihan Python')
+  assert.equal(document.querySelector('h1').textContent, 'Kelas Pemrograman SMP')
+  assert.match(document.body.textContent, /Uji stok 2 dan 3/)
+  assert.ok(document.querySelector('#python-refleksi'))
+  const editor = document.querySelector('#kode-python')
+  const code = 'print("Latihan tersimpan")'
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(editor, code)
+    editor.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  const route = `/pemrograman-smp/python-status-stok?tugas=${assignment.id}`
+  await mount(route, null, true)
+  assert.equal(document.querySelector('#kode-python').value, code)
+})
+
 test('Kuis demo memulihkan soal dan jawaban saat dimuat ulang, lalu membersihkan saat keluar', async () => {
   const route = '/student/quiz/matematika-3'
   await mount(route, 'student')
@@ -692,6 +746,7 @@ test('Tugas tutor harus memiliki materi dengan tingkat yang sama', async () => {
     classroom = context.createClass('Klub Kelas 6', 6)
   })
   assert.match(classroom.join_code, /^[A-Z2-9]{6}$/)
+  const due = new Date(Date.now() + 86_400_000).toISOString()
   assert.throws(
     () =>
       context.createAssignment({
@@ -699,7 +754,7 @@ test('Tugas tutor harus memiliki materi dengan tingkat yang sama', async () => {
         lesson_id: 'matematika-3',
         title: 'Salah',
         instructions: 'Contoh',
-        due_at: '2026-11-01T00:00:00Z',
+        due_at: due,
       }),
     /tingkat yang sama/,
   )
@@ -709,7 +764,7 @@ test('Tugas tutor harus memiliki materi dengan tingkat yang sama', async () => {
       lesson_id: 'matematika-6',
       title: 'Amati persentase',
       instructions: 'Cari contohnya.',
-      due_at: '2026-11-01T00:00:00Z',
+      due_at: due,
     }),
   )
   assert.match(document.body.textContent, /Amati persentase/)

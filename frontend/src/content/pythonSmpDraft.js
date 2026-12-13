@@ -1,47 +1,51 @@
 import { pythonModules } from './pythonSmp.js'
+import { smpGrades } from '../lib/catalog.js'
 
 export const pythonSubject = {
   id: 'pemrograman-smp',
   slug: 'pemrograman-smp',
   name: 'Pemrograman SMP',
-  description: 'Praktik Python untuk pemula kelas VII. Mulai dari input sampai proyek inventaris.',
+  description:
+    'Praktik Python untuk pemula kelas VII–IX. Mulai dari input sampai proyek inventaris.',
   is_active: true,
 }
 
-export const pythonLessons = pythonModules.map((module, index) => ({
-  id: module.slug,
-  slug: module.slug,
-  subject_id: pythonSubject.id,
-  title: module.title,
-  grade: 7,
-  phase: 'D',
-  chapter: `Modul ${index + 1}`,
-  difficulty: index === 4 ? 'sedang' : 'dasar',
-  status: 'draft',
-  duration: 15,
-  content: {
-    summary: module.goal,
-    video_url: null,
-    review_status: 'needs_teacher_review',
-    editorial_notice: 'Draf pengayaan Fase D untuk kelas VII, menunggu tinjauan guru.',
-    objectives: [module.goal],
-    source_refs: module.sources,
-    blocks: [
-      { type: 'text', body: module.explanation },
-      ...module.blocks,
-      {
-        type: 'tip',
-        body: `Pendamping: beri 5 menit untuk menebak keluaran. Jalankan sendiri contohnya di editor, lalu beri waktu murid membaca kode dan menjelaskan alurnya. Pertanyaan awal: ${module.predict}`,
-      },
-      { type: 'text', body: `Diskusi: ${module.investigate}\nEksperimen: ${module.modify}` },
-      { type: 'text', body: `Tantangan: ${module.challenge}` },
-      {
-        type: 'tip',
-        body: 'Saat memberi umpan balik, lihat keluaran program, cara murid menguji, dan penjelasannya. Sebutkan satu hal yang sudah tepat dan satu percobaan yang bisa dilakukan berikutnya.',
-      },
-    ],
-  },
-}))
+export const pythonLessons = smpGrades.flatMap((grade) =>
+  pythonModules.map((module, index) => ({
+    id: grade === 7 ? module.slug : `smp-${grade}-${module.slug}`,
+    slug: grade === 7 ? module.slug : `smp-${grade}-${module.slug}`,
+    subject_id: pythonSubject.id,
+    title: module.title,
+    grade,
+    phase: 'D',
+    chapter: `Modul ${index + 1}`,
+    difficulty: index === 4 ? 'sedang' : 'dasar',
+    status: 'draft',
+    duration: 15,
+    content: {
+      summary: module.goal,
+      video_url: null,
+      review_status: 'needs_teacher_review',
+      editorial_notice: 'Draf pemrograman Fase D, menunggu tinjauan guru.',
+      objectives: [module.goal],
+      source_refs: module.sources,
+      blocks: [
+        { type: 'text', body: module.explanation },
+        ...module.blocks,
+        {
+          type: 'tip',
+          body: `Pendamping: beri 5 menit untuk menebak keluaran. Jalankan sendiri contohnya di editor, lalu beri waktu murid membaca kode dan menjelaskan alurnya. Pertanyaan awal: ${module.predict}`,
+        },
+        { type: 'text', body: `Diskusi: ${module.investigate}\nEksperimen: ${module.modify}` },
+        { type: 'text', body: `Tantangan: ${module.challenge}` },
+        {
+          type: 'tip',
+          body: 'Saat memberi umpan balik, lihat keluaran program, cara murid menguji, dan penjelasannya. Sebutkan satu hal yang sudah tepat dan satu percobaan yang bisa dilakukan berikutnya.',
+        },
+      ],
+    },
+  })),
+)
 
 const bank = [
   [
@@ -236,15 +240,17 @@ const bank = [
   ],
 ]
 
-export const pythonQuestions = bank.flatMap((questions, moduleIndex) =>
-  questions.map(([prompt, options, correct_option, explanation], questionIndex) => ({
-    id: `${pythonLessons[moduleIndex].id}-soal-${questionIndex + 1}`,
-    lesson_id: pythonLessons[moduleIndex].id,
-    prompt,
-    options,
-    correct_option,
-    explanation,
-    difficulty: 'dasar',
-    status: 'draft',
-  })),
+export const pythonQuestions = pythonLessons.flatMap((lesson, index) =>
+  bank[index % bank.length].map(
+    ([prompt, options, correct_option, explanation], questionIndex) => ({
+      id: `${lesson.id}-soal-${questionIndex + 1}`,
+      lesson_id: lesson.id,
+      prompt,
+      options,
+      correct_option,
+      explanation,
+      difficulty: 'dasar',
+      status: 'draft',
+    }),
+  ),
 )

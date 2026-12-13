@@ -228,7 +228,7 @@ export function PublicCatalogPage() {
         <p className="editorial-note">{editorialNotice}</p>
         <div className="catalog-list">
           {lessons
-            .filter((lesson) => lesson.subject_id === subject.id)
+            .filter((lesson) => lesson.subject_id === subject.id && lesson.grade <= 6)
             .map((lesson) => (
               <article className="panel" key={lesson.id}>
                 <Tag>Kelas {lesson.grade}</Tag>

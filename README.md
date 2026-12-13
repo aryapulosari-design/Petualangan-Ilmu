@@ -1,6 +1,6 @@
 ﻿# Petualangan Ilmu
 
-Aplikasi belajar interaktif untuk siswa SD kelas 1–6. Anak dapat membaca materi, mengerjakan kuis, mengumpulkan XP, dan mengikuti kelas bersama tutor.
+Aplikasi belajar interaktif lintas mata pelajaran untuk kelas 1–6 SD, dengan jalur pemrograman Python dan pengayaan literasi digital untuk SMP. Siswa dapat membaca materi, mengerjakan kuis, mengumpulkan XP, dan mengikuti kelas bersama tutor.
 
 **Demo publik:** [Buka Petualangan Ilmu](https://petualangan-ilmu-belajar-sd.russethen2.chatgpt.site). Progres demo tersimpan di browser masing-masing pengunjung.
 
@@ -30,7 +30,9 @@ Materi mendukung teks, dialog komik, caption ilustrasi, mini-check, dan video op
 
 **Komputer & Literasi Digital SMP** tersedia di `/komputer-smp`. Tiga modul kelas VII memakai studi kasus spesifikasi, pengelolaan berkas proyek, dan keamanan akun. Di Supabase, kelola materi dan soal dari [seed draf Komputer SMP](database/seed-komputer-smp.sql).
 
-**Kelas Pemrograman SMP** adalah pengayaan Python kelas VII. Buka `/pemrograman-smp` untuk menggunakan editor dan lima modul. Koneksi dibutuhkan saat browser mengunduh mesin Python. Untuk pengumpulan kode dan refleksi, admin menerbitkan materi yang selesai ditinjau, tutor membuat kelas VII dan membagikan tugas, lalu murid masuk dengan akun kelasnya.
+**Kelas Pemrograman SMP** adalah jalur Python dasar untuk kelas VII–IX. Buka `/pemrograman-smp` untuk menggunakan editor dan lima modul. Koneksi dibutuhkan saat browser mengunduh mesin Python. Draf tantangan bertahan setelah halaman dimuat ulang di tab yang sama. Untuk mengumpulkan kode dan refleksi, admin menerbitkan materi yang sudah ditinjau, tutor membuat kelas sesuai tingkat dan membagikan tugas, lalu murid bergabung dengan kode kelasnya.
+
+**Pilot SD kelas 3** memakai empat pertemuan dengan kegiatan konkret, menyimak, peta lingkungan, dan musyawarah. Gunakan [panduan kegiatan dan penilaian](docs/PANDUAN-BAHAN-AJAR.md#pilot-kkm-kelas-3-sd).
 
 Setiap modul SMP punya pembahasan konsep, latihan tambahan, dan tautan bacaan rujukan. Di ruang Python, pilih **Baca materi lengkap** untuk membuka pembahasan di bawah editor.
 
@@ -84,9 +86,11 @@ Variabel `VITE_*` dapat dibaca browser. Gunakan **publishable key** atau legacy 
 
 Atur Email/Password Auth serta Site URL dan Redirect URLs untuk `/auth/callback` dan `/reset-password`. Akun baru memperoleh peran siswa; pengangkatan admin pertama dilakukan pemilik database. Rincian ada di [panduan operasional](docs/OPERASIONAL.md).
 
+Pendaftaran meminta nama panggilan, kelas, email, dan kata sandi. Aktifkan konfirmasi email di Supabase. Setelah email terverifikasi, siswa masuk dengan email dan kata sandi. Avatar bisa diganti dari profil.
+
 ## Pasang database ringan
 
-Untuk proyek yang akan dipakai murid, mulai dengan [seed draf dasar](database/seed.sql), [seed Komputer SMP](database/seed-komputer-smp.sql), dan [seed Python kelas VII](database/seed-pemrograman-smp.sql). Admin menerbitkan bab yang sudah ditinjau guru.
+Untuk proyek yang akan dipakai murid, mulai dengan [seed draf dasar](database/seed.sql), [seed Komputer SMP](database/seed-komputer-smp.sql), dan [seed Python SMP](database/seed-pemrograman-smp.sql). Admin menerbitkan bab yang sudah ditinjau guru.
 
 [Paket komik ringan lama](database/seed_materi_lengkap.sql) memiliki cakupan berikut. Gunakan pada database uji karena file ini langsung menandai materi sebagai published sementara review guru masih diperlukan.
 
@@ -109,12 +113,13 @@ Jalankan melalui SQL Editor sebagai pemilik database:
 5. [Migration 005 — avatar Kiki, Momo dan Piko](database/migrations/202610180005_adventure_avatars.sql).
 6. [Migration 006 — dukungan kelas VII dan Fase D](database/migrations/202611280006_grade_7_python.sql).
 7. [Migration 007 — perluasan draf materi SMP](database/migrations/202611290007_expand_smp_material.sql).
-8. [Seed draf dasar](database/seed.sql), [Komputer SMP](database/seed-komputer-smp.sql) dan [Python kelas VII](database/seed-pemrograman-smp.sql).
-9. [Verifikasi skema](database/verify-setup.sql) dan [fitur platform](database/verify-platform.sql).
+8. [Migration 008 — Python SMP kelas VII–IX dan pengelolaan kelas](database/migrations/202612130008_python_smp_dan_pengelolaan_kelas.sql).
+9. Pasang [seed draf dasar](database/seed.sql) dan paket yang dibutuhkan, termasuk [Komputer SMP](database/seed-komputer-smp.sql) dan [Python SMP](database/seed-pemrograman-smp.sql).
+10. Jalankan [verifikasi skema](database/verify-setup.sql) dan [fitur platform](database/verify-platform.sql).
 
 Jika migration sudah terpasang, periksa versinya lalu lanjutkan dengan seed yang dibutuhkan. Migration awal ditujukan untuk database baru. Paket tambahan 72 bab, draf kurikulum, dan seed buku bisa dipasang sesuai kebutuhan review.
 
-Jika proyek sudah memakai migration 001–004, cukup tambahkan migration 005 untuk menyimpan avatar baru; tidak perlu memasang ulang skema atau seed. Profil/progres lama tetap digunakan.
+Jika proyek sudah memakai migration 001–007, tambahkan migration 008 lalu jalankan ulang seed Python SMP untuk mengisi kelas VIII–IX. Profil dan progres lama tetap digunakan.
 
 ### Cara menghemat penyimpanan
 
@@ -141,7 +146,7 @@ Jalankan dari folder yang memiliki `package.json`.
 | `npm run test:db`           | Tes skema dan perilaku database lokal                    |
 | `npm run db:seed:complete`  | Regenerasi SQL seed ringan                               |
 | `npm run db:seed:computer`  | Regenerasi tiga modul dan 15 soal draf Komputer SMP       |
-| `npm run db:seed:python`    | Regenerasi lima modul dan 25 soal draf Python SMP         |
+| `npm run db:seed:python`    | Regenerasi lima modul dan 25 soal draf per tingkat SMP   |
 | `npm run content:adventure` | Ekspor paket tambahan 72 bab                             |
 | `npm run build`             | Build sesuai mode; default demo                          |
 | `npm run preview`           | Preview hasil build di port 4173                         |

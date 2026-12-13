@@ -1,11 +1,16 @@
 // Metadata tampilan saja. Modul ini tidak memuat soal atau kunci jawaban.
 import { islandTheme } from './islandThemes.js'
-export const schoolGrades = [1, 2, 3, 4, 5, 6, 7]
+export const smpGrades = [7, 8, 9]
+export const schoolGrades = [1, 2, 3, 4, 5, 6, ...smpGrades]
 export const computerSmpPath = '/komputer-smp'
 export const pythonLabPath = '/pemrograman-smp'
 export const isSmpSubject = ({ slug }) => slug === 'komputer' || slug === 'pemrograman-smp'
 export const schoolGradeLabel = (grade) =>
-  Number(grade) === 7 ? 'Kelas VII SMP' : `Kelas ${grade} SD`
+  smpGrades.includes(Number(grade))
+    ? `Kelas ${['VII', 'VIII', 'IX'][grade - 7]} SMP`
+    : `Kelas ${grade} SD`
+export const isProgramLesson = (grade, subject) =>
+  Boolean(subject) && isSmpSubject(subject) === grade >= 7
 export const avatars = [
   { id: 'fox', emoji: '🦊', label: 'Rubah penasaran' },
   { id: 'panda', emoji: '🐼', label: 'Panda penyabar' },

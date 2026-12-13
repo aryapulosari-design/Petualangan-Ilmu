@@ -232,6 +232,7 @@ export default function SupabaseProvider({ children, client: injectedClient }) {
     joinClass: (code) => mutate(() => service.joinClass(code)),
     createClass: (name, grade) => mutate(() => service.createClass(name, grade)),
     createAssignment: (assignment) => mutate(() => service.createAssignment(assignment)),
+    updateAssignment: (id, assignment) => mutate(() => service.updateAssignment(id, assignment)),
     submitAssignment: (id, answer, filePath) =>
       mutate(() => service.submitAssignment(id, answer, filePath)),
     gradeSubmission: (id, score, feedback) =>
@@ -247,6 +248,8 @@ export default function SupabaseProvider({ children, client: injectedClient }) {
     publishLesson: (id, published, confirmed) =>
       mutate(() => service.publishLesson(id, published, confirmed), true),
     promoteTutor: (id) => mutate(() => service.promoteTutor(id)),
+    transferClass: (classId, tutorId) => mutate(() => service.transferClass(classId, tutorId)),
+    revokeTutor: (id) => mutate(() => service.revokeTutor(id)),
     saveSubject: (s) => mutate(() => service.saveSubject(s), true),
     requestDeletion: () => mutate(service.requestDeletion),
     resetPassword: service.resetPassword,

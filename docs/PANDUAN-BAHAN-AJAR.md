@@ -80,3 +80,16 @@ Lima kuis per bab memeriksa sebagian pengetahuan; bukan satu-satunya bukti pengu
 - [ ] Paket dipasang pada Supabase, diuji dan diterbitkan sesuai hasil review.
 
 Sesudah paket pertama, lanjut satu kelompok kelas–pelajaran sekaligus: pilih buku dan edisi → periksa seluruh daftar isi → tulis setiap bab/subbab → susun asesmen serta panduan pendamping → tinjau → uji. Kelompok lain pada register 216 unit masih ringkasan awal sampai proses tersebut dilakukan. Tidak ada kewajiban enam bab per buku. IPAS/Inggris kelas 1–2 dikembangkan sebagai pengayaan; cabang seni dipilih sesuai sekolah.
+
+## Pilot KKM kelas 3 SD
+
+Pilih satu kelas untuk empat pertemuan sekitar 30–40 menit. Buka dengan contoh, beri waktu praktik, lalu minta anak menunjukkan hasil. Di demo, kode `ILMU03` bisa dipakai untuk mencoba alur kiriman. Untuk akun sungguhan, admin meninjau dan menerbitkan materi yang dipilih, lalu tutor menyalin instruksi praktik ke tugas kelas.
+
+| Pertemuan | Materi | Praktik yang dinilai |
+| --- | --- | --- |
+| 1 | Matematika — Perkalian di kebun Nara | Susun 3 kelompok berisi 4 benda. Anak menggambar kelompok, menulis penjumlahan berulang, dan menjelaskan arti kedua bilangan pada perkalian. |
+| 2 | Bahasa Indonesia — Kebun kecil Nara | Tutor membaca cerita. Anak mengurutkan tiga kejadian dengan gambar atau kata kunci, lalu menceritakan ulang satu bagian dengan kata sendiri. |
+| 3 | IPAS — Peta lingkungan dan bentang alam | Anak menggambar peta ruang belajar dengan tiga simbol, membuat legenda, dan menjelaskan rute. Gunakan tempat umum atau ruang belajar bersama. |
+| 4 | Pendidikan Pancasila — Musyawarah di kelas kita | Kelompok memilih satu aturan merawat ruang belajar. Tutor mengamati apakah anak mendengar usul, menyampaikan alasan, dan sampai pada keputusan bersama. |
+
+Materi Matematika, Bahasa Indonesia, dan Pancasila tersedia di `database/seed.sql`. Materi peta tersedia di `database/curriculum-draft.sql`. Untuk setiap praktik, catat apakah anak membutuhkan bantuan, mulai mandiri, atau sudah mandiri. Sebutkan satu hal yang terlihat dari hasil kerja anak dan satu langkah berikutnya.

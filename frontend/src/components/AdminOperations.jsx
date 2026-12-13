@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLearning } from '../context/LearningContext'
+import { schoolGradeLabel } from '../lib/catalog'
 import { Button, Field, Notice, formatDate } from './ui/Primitives'
 
 export default function AdminOperations() {
@@ -7,6 +8,11 @@ export default function AdminOperations() {
   const [student, setStudent] = useState(''),
     [confirmed, setConfirmed] = useState(false)
   const [subject, setSubject] = useState({ name: '', slug: '', description: '', is_active: true })
+  const [classId, setClassId] = useState('')
+  const [replacement, setReplacement] = useState('')
+  const [tutorId, setTutorId] = useState('')
+  const tutors = api.students.filter((account) => account.role === 'tutor')
+  const classroom = api.classes.find((entry) => entry.id === classId)
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [message, setMessage] = useState('')
@@ -68,6 +74,83 @@ export default function AdminOperations() {
           </label>
           <Button disabled={busy || !student || !confirmed} type="submit">
             Berikan peran tutor
+          </Button>
+        </form>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            action(
+              () => api.transferClass(classId, replacement),
+              'Pendamping kelas diperbarui. Anggota dan kiriman tetap tersedia.',
+            )
+          }}
+        >
+          <h3>Pindahkan kelas</h3>
+          <div className="form-grid">
+            <Field label="Kelas yang dipindahkan">
+              <select
+                required
+                value={classId}
+                onChange={(event) => {
+                  setClassId(event.target.value)
+                  setReplacement('')
+                }}
+              >
+                <option value="">Pilih kelas</option>
+                {api.classes.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {entry.name} · {schoolGradeLabel(entry.grade)} ·{' '}
+                    {tutors.find((tutor) => tutor.id === entry.tutor_id)?.display_name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Tutor pengganti">
+              <select
+                required
+                value={replacement}
+                onChange={(event) => setReplacement(event.target.value)}
+              >
+                <option value="">Pilih tutor</option>
+                {tutors
+                  .filter((tutor) => tutor.id !== classroom?.tutor_id)
+                  .map((tutor) => (
+                    <option key={tutor.id} value={tutor.id}>
+                      {tutor.display_name} · {tutor.id}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          </div>
+          <Button
+            variant="secondary"
+            disabled={busy || !classroom || !replacement || replacement === classroom.tutor_id}
+            type="submit"
+          >
+            Pindahkan kelas
+          </Button>
+        </form>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            action(async () => {
+              await api.revokeTutor(tutorId)
+              setTutorId('')
+            }, 'Akses tutor dicabut. Akun kembali menjadi siswa.')
+          }}
+        >
+          <Field label="Akun tutor" hint="Pindahkan kelasnya sebelum mencabut peran tutor.">
+            <select required value={tutorId} onChange={(event) => setTutorId(event.target.value)}>
+              <option value="">Pilih tutor</option>
+              {tutors.map((tutor) => (
+                <option key={tutor.id} value={tutor.id}>
+                  {tutor.display_name} · {tutor.id}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Button variant="secondary" disabled={busy || !tutorId} type="submit">
+            Cabut peran tutor
           </Button>
         </form>
         <form

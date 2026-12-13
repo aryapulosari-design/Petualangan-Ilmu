@@ -27,7 +27,11 @@ export default function ResourceLibraryPage() {
   const [params, setParams] = useSearchParams()
   const rawGrade = Number(params.get('grade'))
   const grade =
-    Number.isInteger(rawGrade) && rawGrade >= 1 && rawGrade <= 6 ? rawGrade : profile.grade || 3
+    Number.isInteger(rawGrade) && rawGrade >= 1 && rawGrade <= 6
+      ? rawGrade
+      : profile.grade >= 1 && profile.grade <= 6
+        ? profile.grade
+        : 3
   const subject = resourceSubjects.some((s) => s.id === params.get('subject'))
     ? params.get('subject')
     : ''
