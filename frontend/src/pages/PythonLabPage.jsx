@@ -1,21 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  ArrowLeft,
+  ArrowUp,
   ArrowRight,
   BookOpen,
+  Braces,
   Check,
+  ChevronDown,
   Code2,
   FlaskConical,
+  Lightbulb,
   Play,
+  Sparkles,
+  Star,
   Send,
   Square,
   Terminal,
 } from 'lucide-react'
 import { useLearning } from '../context/LearningContext'
-import { Brand, Button, Notice } from '../components/ui/Primitives'
+import CharacterAvatar from '../components/adventure/CharacterAvatar'
+import { Brand, Button, LinkButton, Notice } from '../components/ui/Primitives'
 import { findPythonModule, pythonModules } from '../content/pythonSmp'
-import { pythonLabPath } from '../lib/catalog'
+import { computerSmpPath, pythonLabPath } from '../lib/catalog'
 import SmpSources from '../components/ui/SmpSources'
 import './pythonLab.css'
 
@@ -41,60 +47,78 @@ export default function PythonLabPage() {
     assignment && submissions.find((entry) => entry.assignment_id === assignment.id)
   const index = pythonModules.indexOf(selected)
   const draftKey = `petualangan-ilmu:python:${selected.slug}:${session?.user_id || session?.role || 'guest'}:${assignment?.id || ''}`
+  const Content = session ? 'div' : 'main'
   return (
-    <div className="python-lab">
-      <a className="skip-link" href="#isi-lab">
-        Langsung ke isi
-      </a>
-      <header className="python-lab-top">
-        <Brand />
-        <div className="row wrap gap-sm">
-          <Link to={session ? `/${session.role}` : '/'} className="python-lab-back">
-            <ArrowLeft size={16} /> {session ? 'Ruang belajar' : 'Beranda'}
-          </Link>
-        </div>
-      </header>
-      <main id="isi-lab" className="python-lab-main">
-        <header className="python-lab-hero">
-          <p>
-            <Code2 size={17} /> Kelas VII–IX SMP <span aria-hidden="true">/</span> Fase D
-          </p>
-          <h1>Kelas Pemrograman SMP</h1>
-          <p>
-            Belajar Python dari program pertama sampai proyek inventaris. Baca contoh, tebak
-            hasilnya, lalu coba sendiri.
-          </p>
+    <div className="python-course">
+      {!session && (
+        <>
+          <a className="skip-link" href="#isi-lab">
+            Langsung ke isi
+          </a>
+          <header className="landing-header">
+            <Brand />
+            <nav aria-label="Navigasi publik">
+              <Link to="/">Beranda</Link>
+              <Link to="/sumber-belajar">Buku &amp; sumber belajar</Link>
+              <Link to={computerSmpPath}>Komputer SMP</Link>
+              <Link to={pythonLabPath} aria-current="page">
+                Belajar Python
+              </Link>
+            </nav>
+            <div id="adventure-controls-slot" />
+            <LinkButton to="/login" variant="secondary">
+              Masuk <ArrowRight size={16} />
+            </LinkButton>
+          </header>
+        </>
+      )}
+      <Content id="isi-lab" className="python-course-main">
+        <header className="python-intro">
+          <div>
+            <p className="eyebrow">
+              <Code2 size={18} /> Kelas VII–IX SMP · Fase D
+            </p>
+            <h1>
+              Kelas <span>Pemrograman</span> SMP
+            </h1>
+            <p>Belajar Python dari program pertama sampai proyek inventaris.</p>
+          </div>
+          <div className="python-mentor" aria-hidden="true">
+            <Sparkles className="python-spark" />
+            <Braces className="python-braces" />
+            <Star className="python-star" />
+            <CharacterAvatar character="piko" size={164} decorative />
+            <span className="python-laptop">
+              <Code2 strokeWidth={3} />
+            </span>
+          </div>
         </header>
-        <div className="python-lab-layout">
-          <nav className="python-lab-nav" aria-label="Modul Python">
-            <h2>
-              <BookOpen size={17} /> Modul belajar
-            </h2>
-            <ol>
-              {pythonModules.map((entry, position) => (
-                <li key={entry.slug}>
-                  <Link
-                    to={`${pythonLabPath}/${entry.slug}`}
-                    aria-current={selected === entry ? 'page' : undefined}
-                  >
-                    <span aria-hidden="true">{position + 1}</span>
-                    {entry.title}
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </nav>
-          <LabModule
-            key={draftKey}
-            module={selected}
-            index={index}
-            assignment={assignment}
-            submission={submission}
-            drafts={drafts.current}
-            draftKey={draftKey}
-          />
-        </div>
-      </main>
+        <nav className="python-lab-nav" aria-label="Modul Python">
+          <ol>
+            {pythonModules.map((entry, position) => (
+              <li key={entry.slug}>
+                <Link
+                  to={`${pythonLabPath}/${entry.slug}`}
+                  aria-current={selected === entry ? 'page' : undefined}
+                  aria-label={`Modul ${position + 1}, ${entry.title}`}
+                >
+                  <span>{position + 1}</span>
+                  <span className="python-module-name">{entry.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <LabModule
+          key={draftKey}
+          module={selected}
+          index={index}
+          assignment={assignment}
+          submission={submission}
+          drafts={drafts.current}
+          draftKey={draftKey}
+        />
+      </Content>
     </div>
   )
 }
@@ -117,9 +141,21 @@ function LabModule({ module, index, assignment, submission, drafts, draftKey }) 
   const [status, setStatus] = useState('')
   const jobId = useRef(0)
   const editor = useRef(null)
+  const prompt = useRef(null)
+  const lineNumbers = useRef(null)
   const isExample = active === 'example'
   const running = Boolean(job)
   const next = pythonModules[index + 1]
+
+  function selectMode(mode) {
+    if (active === mode) return
+    setActive(mode)
+    setResults(null)
+    setStatus('')
+    if (mode === 'challenge') {
+      requestAnimationFrame(() => prompt.current?.scrollIntoView({ block: 'nearest' }))
+    }
+  }
 
   function run(check = false) {
     const source = isExample ? example : code
@@ -184,107 +220,90 @@ function LabModule({ module, index, assignment, submission, drafts, draftKey }) 
           {assignment.title}
         </p>
       )}
-      <div className="python-lab-module-heading">
-        <div>
-          <p>
-            Modul {index + 1} dari {pythonModules.length}
-          </p>
-          <h2>{module.title}</h2>
-        </div>
-        <p>{module.goal}</p>
-      </div>
       <div className="python-lab-workspace">
-        <article className="python-lab-instructions">
-          <section>
+        <article className="python-guide panel">
+          <header>
+            <p className="eyebrow">
+              <BookOpen size={17} /> Modul {index + 1} dari {pythonModules.length}
+              <a className="python-editor-link text-link" href="#editor-python">
+                Ke editor <ChevronDown size={16} />
+              </a>
+            </p>
+            <h2>{module.title}</h2>
+            <p>{module.goal}</p>
+          </header>
+          <div className="python-concept">
             <h3>Pahami konsepnya</h3>
             <p>{module.explanation}</p>
-            <a href="#materi-python" className="smp-reading-link">
-              Baca materi lengkap
+            <a href="#materi-python" className="text-link">
+              Baca materi lengkap <ArrowRight size={16} />
             </a>
-          </section>
-          <ol className="python-lab-steps">
-            <li>
-              <strong>Tebak</strong>
-              <p>{module.predict}</p>
-            </li>
-            <li>
-              <strong>Jalankan</strong>
-              <p>Jalankan kode di tab Contoh. Bandingkan hasilnya dengan tebakanmu.</p>
+          </div>
+          <section className="python-prompt" ref={prompt}>
+            <h3>
+              {isExample ? <Lightbulb size={20} /> : <FlaskConical size={20} />}
+              {isExample ? 'Coba tebak' : 'Tantanganmu'}
+            </h3>
+            <p>{isExample ? module.predict : module.challenge}</p>
+            {isExample && (
               <details>
-                <summary>Lihat hasil contoh</summary>
+                <summary>
+                  Lihat hasil contoh <ChevronDown size={16} />
+                </summary>
                 <pre>{module.exampleOutput}</pre>
               </details>
-            </li>
-            <li>
-              <strong>Jelaskan</strong>
-              <p>{module.investigate}</p>
-            </li>
-            <li>
-              <strong>Ubah</strong>
-              <p>{module.modify}</p>
-            </li>
-            <li>
-              <strong>Buat</strong>
-              <p>{module.challenge}</p>
-            </li>
-          </ol>
-          <button
-            type="button"
-            className="python-lab-text-button"
-            onClick={() => {
-              if (active !== 'challenge') {
-                setActive('challenge')
-                setResults(null)
-                setStatus('')
-              }
-              editor.current?.focus()
-            }}
-            disabled={running}
-          >
-            Buka editor tantangan <ArrowRight size={17} />
-          </button>
+            )}
+          </section>
         </article>
-        <section className="python-lab-editor" aria-label="Editor Python">
+        <section className="python-lab-editor panel" id="editor-python" aria-label="Editor Python">
           <div className="python-lab-editor-head">
-            <Code2 size={19} /> Editor Python
+            <h2>
+              <Code2 size={22} /> Editor Python
+            </h2>
+            <div className="python-lab-modes" role="group" aria-label="Pilih kode">
+              {[
+                ['example', 'Contoh'],
+                ['challenge', 'Tantangan'],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  disabled={running}
+                  type="button"
+                  aria-pressed={active === id}
+                  onClick={() => selectMode(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="python-lab-modes" role="group" aria-label="Pilih kode">
-            {[
-              ['example', 'Contoh'],
-              ['challenge', 'Tantangan'],
-            ].map(([id, label]) => (
-              <button
-                key={id}
-                disabled={running}
-                type="button"
-                aria-pressed={active === id}
-                onClick={() => {
-                  if (active === id) return
-                  setActive(id)
-                  setResults(null)
-                  setStatus('')
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <label className="python-lab-code-label" htmlFor="kode-python">
+          <label className="sr-only" htmlFor="kode-python">
             Kode Python
           </label>
-          <textarea
-            ref={editor}
-            id="kode-python"
-            className="python-lab-code"
-            value={isExample ? example : code}
-            onChange={(event) => change('code', event.target.value)}
-            maxLength={2400}
-            aria-describedby="python-indent"
-            disabled={running}
-            spellCheck={false}
-            autoCapitalize="off"
-            autoComplete="off"
-          />
+          <div className="python-code-area">
+            <pre ref={lineNumbers} className="python-line-numbers" aria-hidden="true">
+              {(isExample ? example : code)
+                .split('\n')
+                .map((_, line) => line + 1)
+                .join('\n')}
+            </pre>
+            <textarea
+              ref={editor}
+              id="kode-python"
+              className="python-lab-code"
+              value={isExample ? example : code}
+              onChange={(event) => change('code', event.target.value)}
+              onScroll={(event) => {
+                lineNumbers.current.scrollTop = event.currentTarget.scrollTop
+              }}
+              maxLength={2400}
+              aria-describedby="python-indent"
+              disabled={running}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoComplete="off"
+            />
+          </div>
           <p className="python-lab-inline-hint" id="python-indent">
             Gunakan empat spasi untuk baris di dalam blok.
           </p>
@@ -304,20 +323,19 @@ function LabModule({ module, index, assignment, submission, drafts, draftKey }) 
             <div className="python-lab-buttons">
               {running ? (
                 <Button onClick={() => finish('Program dihentikan.')}>
-                  Hentikan <Square size={15} />
+                  <Square size={16} fill="currentColor" /> Hentikan
                 </Button>
               ) : (
                 <Button onClick={() => run()}>
-                  Jalankan <Play size={15} />
+                  <Play size={16} fill="currentColor" /> Jalankan
                 </Button>
               )}
               {!isExample && (
                 <Button variant="secondary" disabled={running} onClick={() => run(true)}>
-                  Uji contoh <FlaskConical size={16} />
+                  <FlaskConical size={17} /> Uji contoh
                 </Button>
               )}
             </div>
-            <small>Browser perlu mengunduh mesin Python saat pertama kali menjalankan kode.</small>
           </div>
           <div className="python-lab-console">
             <h3>
@@ -345,6 +363,9 @@ function LabModule({ module, index, assignment, submission, drafts, draftKey }) 
               </div>
             ))}
           </div>
+          <p className="python-lab-inline-hint">
+            Pertama kali dijalankan, Python perlu diunduh lewat internet.
+          </p>
         </section>
       </div>
       {job && (
@@ -363,23 +384,45 @@ function LabModule({ module, index, assignment, submission, drafts, draftKey }) 
           code={code}
         />
       )}
-      <section id="materi-python" className="smp-reading" tabIndex={-1}>
-        <h3>Materi lengkap</h3>
-        <div className="computer-smp-content">
-          {module.blocks.map(({ heading, body }) => (
-            <section className="python-lab-instructions" key={heading}>
-              <h4>{heading}</h4>
-              <p>{body}</p>
-            </section>
-          ))}
-          <SmpSources sources={module.sources} />
-        </div>
+      {isExample && (
+        <section className="python-practice panel">
+          <div>
+            <h3>Setelah menjalankan contoh</h3>
+            <p>{module.investigate}</p>
+            <p>{module.modify}</p>
+          </div>
+          <Button
+            variant="secondary"
+            disabled={running}
+            onClick={() => {
+              selectMode('challenge')
+              editor.current?.focus()
+            }}
+          >
+            Buka editor tantangan <ArrowRight size={17} />
+          </Button>
+        </section>
+      )}
+      <section id="materi-python" className="smp-reading panel" tabIndex={-1}>
+        <h2>
+          <BookOpen size={23} /> Materi lengkap
+        </h2>
+        {module.blocks.map(({ heading, body }) => (
+          <section key={heading}>
+            <h3>{heading}</h3>
+            <p>{body}</p>
+          </section>
+        ))}
+        <SmpSources sources={module.sources} />
       </section>
-      <footer className="python-lab-footer">
+      <footer className="python-course-footer">
+        <a className="text-link" href="#editor-python">
+          <ArrowUp size={16} /> Kembali ke editor
+        </a>
         {next && (
-          <Link to={`${pythonLabPath}/${next.slug}`}>
+          <LinkButton to={`${pythonLabPath}/${next.slug}`}>
             Modul berikutnya <ArrowRight size={17} />
-          </Link>
+          </LinkButton>
         )}
         <p>
           Pengayaan pemrograman teks untuk SMP, mengacu pada{' '}
@@ -461,7 +504,7 @@ function SubmitPractice({ assignment, submission, code }) {
   const graded = submission?.score != null
   const overdue = new Date(assignment.due_at).getTime() <= Date.now()
   return (
-    <section className="python-lab-submit">
+    <section className="python-lab-submit panel">
       <h3>Kumpulkan ke tutor</h3>
       <p>{assignment.instructions}</p>
       {graded ? (

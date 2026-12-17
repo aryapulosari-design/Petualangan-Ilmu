@@ -3800,8 +3800,10 @@ form > .avatar-field {
   }
   .mobile-nav > a {
     font-size: 9px;
-    min-width: 72px;
-    padding: 4px 7px;
+    min-width: 0;
+    flex: 1;
+    text-align: center;
+    padding: 4px;
   }
   .reading-header h1 {
     font-size: 29px;

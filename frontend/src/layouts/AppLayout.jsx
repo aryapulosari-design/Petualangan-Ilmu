@@ -82,7 +82,8 @@ export default function AppLayout() {
               ? location.pathname === '/student' && location.hash === '#materi'
               : to === '/student'
                 ? location.pathname === '/student' && !location.hash
-                : location.pathname === to
+                : location.pathname === to ||
+                  (to === pythonLabPath && location.pathname.startsWith(`${pythonLabPath}/`))
             return (
               <NavLink
                 key={to}

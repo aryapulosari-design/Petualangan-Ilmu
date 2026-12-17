@@ -26,13 +26,12 @@ const AdminPage = lazy(() => import('./pages/admin/AdminPage'))
 
 export default function App() {
   const { pathname } = useLocation()
-  const smpRoom = [pythonLabPath, computerSmpPath].some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`),
-  )
+  const { session } = useLearning()
+  const computerRoom = pathname === computerSmpPath || pathname.startsWith(`${computerSmpPath}/`)
   return (
     <AdventureMotion>
       <ScrollManager />
-      {!smpRoom && <SoundToggle />}
+      {!computerRoom && <SoundToggle />}
       <Suspense
         fallback={
           <main className="standalone" role="status">
@@ -46,7 +45,9 @@ export default function App() {
             <Route path="/sumber-belajar" element={<ResourceLibraryPage />} />
             <Route path="/jelajah/:subjectSlug" element={<PublicCatalogPage />} />
           </Route>
-          <Route path={`${pythonLabPath}/:moduleSlug?`} element={<PythonLabPage />} />
+          <Route element={session ? <AppLayout /> : <Outlet />}>
+            <Route path={`${pythonLabPath}/:moduleSlug?`} element={<PythonLabPage />} />
+          </Route>
           <Route path={`${computerSmpPath}/:moduleSlug?`} element={<ComputerSmpPage />} />
           <Route path="/login" element={<AuthPage key="login" />} />
           <Route path="/register" element={<AuthPage key="register" register />} />
