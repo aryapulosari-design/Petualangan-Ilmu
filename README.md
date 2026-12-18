@@ -4,19 +4,42 @@ Aplikasi belajar interaktif lintas mata pelajaran untuk kelas 1–6 SD, dengan j
 
 [Buka Petualangan Ilmu di Vercel](https://petualangan-ilmu.vercel.app) · [Belajar Python](https://petualangan-ilmu.vercel.app/pemrograman-smp) · [Masuk](https://petualangan-ilmu.vercel.app/login)
 
-**Mulai cepat:** jalankan demo tanpa database. Untuk akun dan progres antarpengguna, aktifkan mode Supabase.
+Bagikan **https://petualangan-ilmu.vercel.app** kepada siswa. Situs tetap bisa dibuka saat komputer pengelola mati. Untuk mencoba aplikasi tanpa akun sungguhan, gunakan [demo lokal](#jalankan-di-komputer).
 
 ## Daftar isi
 
+- [Alur penggunaan](#alur-penggunaan)
 - [Fitur](#fitur)
 - [Jalankan di komputer](#jalankan-di-komputer)
 - [Mode demo dan Supabase](#mode-demo-dan-supabase)
 - [Pasang database ringan](#pasang-database-ringan)
 - [Perintah pengembangan](#perintah-pengembangan)
 - [Build dan deployment](#build-dan-deployment)
+  - [Menerbitkan pembaruan](#menerbitkan-pembaruan)
 - [Struktur proyek](#struktur-proyek)
 - [Status dan dokumentasi](#status-dan-dokumentasi)
 - [Mengatasi masalah umum](#mengatasi-masalah-umum)
+
+## Alur penggunaan
+
+**Belajar mandiri.** Buka [Belajar Python](https://petualangan-ilmu.vercel.app/pemrograman-smp) tanpa login. Pilih modul, tekan **Jalankan** di tab **Contoh**, lalu coba **Tantangan** dan pilih **Uji contoh**. Draf tantangan tersimpan di tab browser yang sama. Untuk mengumpulkannya ke tutor, buka tugas dari **Kelas saya**.
+
+**Belajar bersama tutor**
+
+1. Admin memeriksa dan menerbitkan materi, lalu memberi akses tutor kepada pengajar yang sudah diverifikasi.
+2. Tutor membuat kelas sesuai tingkat siswa, membagikan kode kelas, dan memberikan tugas.
+3. Siswa [mendaftar](https://petualangan-ilmu.vercel.app/register), mengonfirmasi email, lalu [masuk](https://petualangan-ilmu.vercel.app/login). Di **Kelas saya**, masukkan kode dari tutor.
+4. Siswa membuka tugas dan mengirim jawaban. Untuk tugas Python, pilih **Buka latihan Python**, lalu kirim kode dan refleksi dari editor. Tutor meninjau kiriman dan memberikan nilai serta komentar.
+
+**Mengelola situs**
+
+| Layanan | Kapan digunakan |
+| --- | --- |
+| [GitHub](https://github.com/aryapulosari-design/Petualangan-Ilmu) | Menyimpan kode dan riwayat perubahan melalui commit dan push. |
+| [Vercel](https://vercel.com/aryas-projects-e3577003/petualangan-ilmu) | Menerbitkan versi website yang dibuka siswa. |
+| [Supabase](https://supabase.com/dashboard) | Mengelola akun, materi, progres, nilai, dan berkas tugas. |
+
+Saat ini, setelah push ke GitHub, pengelola masih perlu [menerbitkan pembaruan di Vercel](#menerbitkan-pembaruan). Materi yang diterbitkan melalui studio admin dapat dimuat ulang dari Supabase tanpa rilis kode baru. Perubahan struktur database memerlukan migrasi terpisah.
 
 ## Fitur
 
@@ -49,7 +72,7 @@ Framer Motion menangani pulau mengapung, perpindahan adegan komik, confetti dan 
 Siapkan **Git** dan **Node.js 22.12 atau lebih baru**, beserta npm. Instalasi proyek telah diuji memakai Node.js 24.19.0.
 
 ```sh
-git clone https://github.com/Albaihaqi24/Petualangan-Ilmu.git petualangan-ilmu
+git clone https://github.com/aryapulosari-design/Petualangan-Ilmu.git petualangan-ilmu
 cd petualangan-ilmu
 npm ci
 npm run dev
