@@ -6,3 +6,4 @@ legacy/
 !.env.example
 *.log
 /.verification-build/
+/.vercel/

@@ -1,0 +1,10 @@
+.env*
+.openai/
+.verification-build/
+*.log
+backend/
+database/
+docs/
+tests/
+dist/
+node_modules/

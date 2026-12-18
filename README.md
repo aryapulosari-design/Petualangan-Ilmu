@@ -2,7 +2,7 @@
 
 Aplikasi belajar interaktif lintas mata pelajaran untuk kelas 1–6 SD, dengan jalur pemrograman Python dan pengayaan literasi digital untuk SMP. Siswa dapat membaca materi, mengerjakan kuis, mengumpulkan XP, dan mengikuti kelas bersama tutor.
 
-**Demo publik:** [Buka Petualangan Ilmu](https://petualangan-ilmu-belajar-sd.russethen2.chatgpt.site). Progres demo tersimpan di browser masing-masing pengunjung.
+[Buka Petualangan Ilmu di Vercel](https://petualangan-ilmu.vercel.app) · [Belajar Python](https://petualangan-ilmu.vercel.app/pemrograman-smp) · [Masuk](https://petualangan-ilmu.vercel.app/login)
 
 **Mulai cepat:** jalankan demo tanpa database. Untuk akun dan progres antarpengguna, aktifkan mode Supabase.
 
@@ -168,7 +168,27 @@ Untuk deployment Supabase, isi konfigurasi publik yang valid pada lingkungan bui
 npm run build:production
 ```
 
-Hasil build berada di `dist/`. Konfigurasi `vercel.json` sudah menyediakan fallback rute aplikasi. Jika memakai Vercel, gunakan build command `npm run build:production`, output directory `dist`, dan variabel lingkungan Supabase milik proyekmu. Sesuaikan URL Auth dengan domain deployment.
+`vercel.json` menetapkan build Supabase, hasil di `dist/`, dan fallback untuk membuka tautan langsung. Atur `VITE_APP_MODE=supabase`, `VITE_SUPABASE_URL`, dan `VITE_SUPABASE_PUBLISHABLE_KEY` di Vercel. Jangan unggah `.env.local` atau kunci admin. Preview dan produksi saat ini memakai proyek Supabase yang sama. Gunakan proyek uji terpisah untuk pengujian yang mengubah data.
+
+### Menerbitkan pembaruan
+
+Kelola rilis di [dashboard Vercel](https://vercel.com/aryas-projects-e3577003/petualangan-ilmu). Selama [integrasi Git](https://vercel.com/aryas-projects-e3577003/petualangan-ilmu/settings/git) belum aktif, jalankan perintah berikut dari folder proyek dengan Vercel CLI yang sudah masuk ke akun pemilik. Lanjutkan hanya jika setiap langkah berhasil.
+
+```sh
+vercel link --yes --scope aryas-projects-e3577003 --project petualangan-ilmu
+npm test
+npm run build:production
+vercel deploy --prod --scope aryas-projects-e3577003
+```
+
+Langkah `vercel link` hanya diperlukan sekali di folder baru. Periksa [beranda](https://petualangan-ilmu.vercel.app), [masuk](https://petualangan-ilmu.vercel.app/login), dan [latihan Python](https://petualangan-ilmu.vercel.app/pemrograman-smp/python-kasir-sederhana) setelah rilis. Jika perlu kembali ke versi sebelumnya, gunakan menu **Deployments → Instant Rollback** di Vercel. Pemulihan ini hanya mengubah versi aplikasi. Kelola migrasi dan cadangan database secara terpisah.
+
+Di Supabase **Authentication → URL Configuration**, tetapkan Site URL ke `https://petualangan-ilmu.vercel.app`. Pertahankan URL lokal yang masih digunakan dan tambahkan kedua Redirect URLs berikut.
+
+- `https://petualangan-ilmu.vercel.app/auth/callback`
+- `https://petualangan-ilmu.vercel.app/reset-password`
+
+Sebelum membuka pendaftaran kelas, ikuti [panduan operasional](docs/OPERASIONAL.md) untuk memeriksa migrasi, pengiriman email lewat SMTP, dan akses siswa serta tutor dengan akun uji.
 
 ## Struktur proyek
 
